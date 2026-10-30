@@ -1,0 +1,85 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    border-color: #252b24;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    color-scheme: dark;
+  }
+
+  body {
+    color: #eceff0;
+    background-color: #0a0c0a;
+    /* Ambient lime and violet light plus a fine technical grid. */
+    background-image:
+      radial-gradient(900px 500px at 12% -10%, rgba(194, 240, 74, 0.09), transparent 60%),
+      radial-gradient(700px 420px at 100% 0%, rgba(168, 152, 232, 0.06), transparent 60%),
+      linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
+    background-size: auto, auto, 32px 32px, 32px 32px;
+    background-attachment: fixed;
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  :focus-visible {
+    outline: 2px solid #c2f04a;
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  ::selection {
+    background: rgba(194, 240, 74, 0.3);
+    color: #fff;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #353c33;
+    border-radius: 4px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  select option {
+    background: #121612;
+    color: #eceff0;
+  }
+
+  input[type="number"] {
+    color-scheme: dark;
+  }
+}
+
+@layer components {
+  .mono {
+    @apply font-mono text-[12.5px];
+  }
+  .label {
+    @apply text-2xs font-medium uppercase tracking-[0.08em] text-faint;
+  }
+  /* Glass panel: translucent graphite, thin border, soft depth. */
+  .card {
+    @apply animate-rise rounded-lg border border-line/90 bg-surface/75 shadow-card backdrop-blur-md transition-colors duration-200 hover:border-line-strong;
+  }
+  .input {
+    @apply h-9 w-full rounded border border-line bg-page/70 px-3 text-sm text-ink placeholder:text-faint transition-colors duration-150 hover:border-line-strong focus:border-accent/70 focus:outline-none focus:ring-2 focus:ring-accent/20;
+  }
+  .table-head {
+    @apply border-b border-line bg-subtle/60 text-left text-2xs font-medium uppercase tracking-[0.08em] text-faint;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
