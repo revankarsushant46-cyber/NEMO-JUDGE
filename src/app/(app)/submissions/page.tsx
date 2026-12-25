@@ -3,10 +3,10 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowDown, ArrowUp, FolderGit2, Plus, Search } from "lucide-react";
+import { ArrowDown, ArrowUp, FolderGit2, Plus, Search, X } from "lucide-react";
 import { ALL_TRACKS, Submission, TRACK_LABELS } from "@/types";
 import { AUDIT_STATUS_META, fetchJson, formatDateTime, formatRelative, REVIEW_STATUS_META } from "@/lib/format";
-import { Badge, Button, DemoBadge, EmptyState, ErrorState, PageHeader, Section, Skeleton, cn } from "@/components/ui";
+import { Badge, Button, DemoBadge, EmptyState, ErrorState, PageHeader, ProgressBar, Section, Skeleton, cn } from "@/components/ui";
 import { NewSubmissionModal } from "@/components/NewSubmissionModal";
 
 type SortKey = "name" | "lastAudited" | "attention";
@@ -51,12 +51,26 @@ function SubmissionsInner() {
         const d = sort.dir;
         if (sort.key === "name") return a.name.localeCompare(b.name) * d;
         if (sort.key === "attention") return ((a.stats?.needsAttention ?? -1) - (b.stats?.needsAttention ?? -1)) * d;
-        return ((a.lastAuditedAt ? Date.parse(a.lastAuditedAt) : 0) - (b.lastAuditedAt ? Date.parse(b.lastAuditedAt) : 0)) * d;
+        const hasFilters = search.trim() !== "" || track !== "ALL" || status !== "ALL";
+  const clearFilters = () => {
+    setSearch("");
+    setTrack("ALL");
+    setStatus("ALL");
+  };
+
+  return ((a.lastAuditedAt ? Date.parse(a.lastAuditedAt) : 0) - (b.lastAuditedAt ? Date.parse(b.lastAuditedAt) : 0)) * d;
       });
   }, [subs, search, track, status, sort]);
 
   const toggleSort = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: (s.dir * -1) as 1 | -1 } : { key, dir: key === "name" ? 1 : -1 }));
   const SortIcon = ({ k }: { k: SortKey }) => (sort.key === k ? sort.dir === 1 ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" /> : null);
+
+  const hasFilters = search.trim() !== "" || track !== "ALL" || status !== "ALL";
+  const clearFilters = () => {
+    setSearch("");
+    setTrack("ALL");
+    setStatus("ALL");
+  };
 
   return (
     <div className="pb-16">
@@ -91,6 +105,18 @@ function SubmissionsInner() {
               </option>
             ))}
           </select>
+          {hasFilters && (
+            <Button variant="ghost" size="sm" onClick={clearFilters} className="h-9">
+              <X className="h-3.5 w-3.5" /> Clear
+            </Button>
+          )}
+          {subs && (
+            <div className="flex items-center sm:ml-auto">
+              <span className="mono text-[12px] text-faint">
+                {shown.length} of {subs.length}
+              </span>
+            </div>
+          )}
         </div>
 
         {error ? (
@@ -133,11 +159,12 @@ function SubmissionsInner() {
                 {shown.map((s) => (
                   <tr key={s.id} className="cursor-pointer transition-colors hover:bg-subtle/60" onClick={() => router.push(`/submissions/${s.id}`)}>
                     <td className="px-4 py-2.5">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <Link href={`/submissions/${s.id}`} className="font-medium text-ink hover:text-accent" onClick={(e) => e.stopPropagation()}>
                           {s.name}
                         </Link>
                         {s.isDemo && <DemoBadge />}
+                        {s.profileId === "prof_oss_readiness" && <Badge tone="neutral">OSS</Badge>}
                       </div>
                       <div className="mono text-[12px] text-muted">
                         {s.owner}/{s.repo}
@@ -147,7 +174,21 @@ function SubmissionsInner() {
                     <td className="px-2 py-2.5">
                       <Badge tone={AUDIT_STATUS_META[s.auditStatus].tone}>{AUDIT_STATUS_META[s.auditStatus].label}</Badge>
                     </td>
-                    <td className="px-2 py-2.5 tabular-nums">{s.stats ? `${s.stats.requirementsVerified} / ${s.stats.requirementsApplicable}` : <span className="text-faint">—</span>}</td>
+                    <td className="px-2 py-2.5 tabular-nums">
+                      {s.stats ? (
+                        <div className="w-28 space-y-1">
+                          <div className="flex items-center justify-between text-[12px]">
+                            <span>{s.stats.requirementsVerified}/{s.stats.requirementsApplicable}</span>
+                            <span className="text-2xs text-faint">
+                              {s.stats.requirementsApplicable > 0 ? Math.round((s.stats.requirementsVerified / s.stats.requirementsApplicable) * 100) : 0}%
+                            </span>
+                          </div>
+                          <ProgressBar value={s.stats.requirementsVerified} max={s.stats.requirementsApplicable} tone="ok" />
+                        </div>
+                      ) : (
+                        <span className="text-faint">—</span>
+                      )}
+                    </td>
                     <td className={cn("px-2 py-2.5 tabular-nums", s.stats && s.stats.needsAttention > 0 && "text-bad")}>
                       {s.stats ? s.stats.needsAttention : <span className="text-faint">—</span>}
                       {s.stats && s.stats.unresolved > 0 && <span className="ml-1.5 text-2xs text-muted">+{s.stats.unresolved} unresolved</span>}

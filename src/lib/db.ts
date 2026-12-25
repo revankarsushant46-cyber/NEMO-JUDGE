@@ -45,9 +45,28 @@ function seed(): DatabaseSchema {
 
 function writeAtomic(data: DatabaseSchema) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
-  const tmp = `${STORE_PATH}.${process.pid}.tmp`;
+  const tmp = `${STORE_PATH}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 6)}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(data, null, 2), "utf-8");
-  fs.renameSync(tmp, STORE_PATH);
+  const maxAttempts = 5;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      fs.renameSync(tmp, STORE_PATH);
+      return;
+    } catch (err: any) {
+      const retryable = err?.code === "EPERM" || err?.code === "EACCES" || err?.code === "EBUSY";
+      if (!retryable || attempt === maxAttempts) {
+        if (retryable) {
+          // Windows fallback when another handle/indexer briefly blocks atomic rename over an existing file.
+          fs.copyFileSync(tmp, STORE_PATH);
+          try { fs.unlinkSync(tmp); } catch {}
+          return;
+        }
+        try { fs.unlinkSync(tmp); } catch {}
+        throw err;
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 15 * attempt);
+    }
+  }
 }
 
 export function getDatabase(): DatabaseSchema {

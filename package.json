@@ -2,6 +2,12 @@
   "name": "nemo-judge",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/revankarsushant46-cyber/NEMO-JUDGE.git"
+  },
+  "homepage": "https://github.com/revankarsushant46-cyber/NEMO-JUDGE",
   "description": "NEMO-JUDGE: AI-powered hackathon submission auditing, technical verification, reproducibility testing, and judge-assistance platform.",
   "scripts": {
     "dev": "next dev",

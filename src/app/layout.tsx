@@ -10,6 +10,18 @@ export const metadata: Metadata = {
   title: "NEMO-JUDGE — Every submission. Thoroughly examined.",
   description:
     "Verify hackathon requirements, trace technical claims to repository evidence, and give judges a clearer path from repository to evaluation.",
+  openGraph: {
+    title: "NEMO-JUDGE — Every submission. Thoroughly examined.",
+    description:
+      "Evidence-backed repository verification, claim-vs-code analysis with NVIDIA Nemotron on Nebius, and human-led rubric scoring.",
+    images: [{ url: "/logo-card.png", alt: "NemoJudge logo" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "NEMO-JUDGE — Every submission. Thoroughly examined.",
+    description: "Evidence-backed repository verification for hackathon judging, OSS readiness, and due diligence.",
+    images: ["/logo-card.png"],
+  },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

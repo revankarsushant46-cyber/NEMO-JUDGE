@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { AlertTriangle, CheckCircle2, CircleDashed, CircleSlash, HelpCircle, Loader2, MinusCircle, X, XCircle } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, CircleDashed, CircleSlash, Copy, HelpCircle, Loader2, MinusCircle, X, XCircle } from "lucide-react";
 import { clsx } from "clsx";
 import { FindingSeverity, FindingStatus, VerificationMethod } from "@/types";
 import { METHOD_META, STATUS_META, Tone } from "@/lib/format";
@@ -15,7 +15,7 @@ type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 const buttonBase =
   "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50";
 const buttonVariants: Record<ButtonVariant, string> = {
-  primary: "border border-accent bg-accent text-page hover:border-accent-hover hover:bg-accent-hover",
+  primary: "border border-accent bg-accent text-page hover:border-accent-hover hover:bg-accent-hover hover:shadow-[0_0_20px_-4px_rgba(194,240,74,0.45)]",
   secondary: "border border-line bg-surface text-ink hover:border-line-strong hover:bg-subtle",
   ghost: "border border-transparent text-muted hover:bg-subtle hover:text-ink",
   danger: "border border-line bg-surface text-bad hover:border-bad/40 hover:bg-bad-soft",
@@ -184,10 +184,10 @@ export function Section({
   bodyClassName?: string;
 }) {
   return (
-    <section className={cn("card", className)}>
+    <section className={cn("card card-highlight", className)}>
       {title && (
-        <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2.5">
-          <h2 className="text-[13px] font-semibold text-ink">{title}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
+          <h2 className="text-[13px] font-semibold tracking-[-0.005em] text-ink">{title}</h2>
           {actions}
         </div>
       )}
@@ -231,8 +231,48 @@ export function Notice({ tone = "neutral", icon: Icon, children }: { tone?: Tone
   );
 }
 
+export function CopyButton({ value, label = "Copy", className }: { value: string; label?: string; className?: string }) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {}
+  }
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        copy();
+      }}
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-2xs font-medium text-muted transition-colors hover:bg-subtle hover:text-ink",
+        copied && "text-ok",
+        className
+      )}
+      aria-label={copied ? "Copied" : label}
+      title={copied ? "Copied!" : label}
+    >
+      {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+      <span>{copied ? "Copied" : label}</span>
+    </button>
+  );
+}
+
+export function ProgressBar({ value, max, tone = "accent", className }: { value: number; max: number; tone?: Tone; className?: string }) {
+  const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
+  const bar = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad", neutral: "bg-faint", accent: "bg-accent" }[tone];
+  return (
+    <div className={cn("h-1.5 w-full overflow-hidden rounded-full bg-subtle", className)} role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={max}>
+      <div className={cn("h-full rounded-full transition-all duration-500", bar)} style={{ width: `${pct}%` }} />
+    </div>
+  );
+}
+
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded bg-subtle", className)} />;
+  return <div className={cn("skeleton-shimmer", className)} />;
 }
 
 export function Tabs<T extends string>({ tabs, active, onChange }: { tabs: { id: T; label: string; count?: number }[]; active: T; onChange: (id: T) => void }) {
@@ -273,9 +313,9 @@ export function Drawer({ open, onClose, title, children, footer }: { open: boole
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative flex h-full w-full max-w-[640px] flex-col border-l border-line bg-surface shadow-pop">
-        <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
+      <div className="animate-fade absolute inset-0 bg-black/65 backdrop-blur-sm" onClick={onClose} />
+      <div className="animate-slideIn relative flex h-full w-full max-w-[660px] flex-col border-l border-line bg-surface shadow-pop">
+        <div className="flex items-start justify-between gap-3 border-b border-line bg-surface/95 px-5 py-4 backdrop-blur-sm">
           <div className="min-w-0 flex-1">{title}</div>
           <Button variant="ghost" size="sm" onClick={onClose} aria-label="Close">
             <X className="h-4 w-4" />
@@ -297,9 +337,9 @@ export function Modal({ open, onClose, title, children, footer }: { open: boolea
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 pt-[10vh]" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-lg rounded-lg border border-line bg-surface shadow-pop">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 pt-[9vh]" role="dialog" aria-modal="true" aria-label={title}>
+      <div className="animate-fade absolute inset-0 bg-black/65 backdrop-blur-sm" onClick={onClose} />
+      <div className="animate-scaleIn relative w-full max-w-lg rounded-lg border border-line bg-surface shadow-pop">
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
           <h2 className="text-[15px] font-semibold">{title}</h2>
           <Button variant="ghost" size="sm" onClick={onClose} aria-label="Close">
@@ -307,7 +347,7 @@ export function Modal({ open, onClose, title, children, footer }: { open: boolea
           </Button>
         </div>
         <div className="px-5 py-4">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>}
+        {footer && <div className="flex justify-end gap-2 border-t border-line bg-subtle/30 px-5 py-3">{footer}</div>}
       </div>
     </div>
   );

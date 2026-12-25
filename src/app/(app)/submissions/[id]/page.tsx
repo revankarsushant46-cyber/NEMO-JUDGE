@@ -2,7 +2,8 @@
 
 import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, Bot, Check, ChevronRight, Download, ExternalLink, FlaskConical, GitCommitHorizontal, History, Pencil, Play, RefreshCw } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { AlertTriangle, Bot, Check, ChevronRight, Download, ExternalLink, FlaskConical, GitCommitHorizontal, History, Pencil, Play, RefreshCw, Trash2 } from "lucide-react";
 import {
   AuditFinding,
   AuditStage,
@@ -18,12 +19,14 @@ import {
   Badge,
   Button,
   cn,
+  CopyButton,
   DemoBadge,
   EmptyState,
   ErrorState,
   MethodLabel,
   Modal,
   Notice,
+  ProgressBar,
   Section,
   SeverityLabel,
   Skeleton,
@@ -33,6 +36,7 @@ import {
 } from "@/components/ui";
 import { FindingDrawer } from "@/components/FindingDrawer";
 import { ReproJobView } from "@/components/ReproJobView";
+import { RadialGauge } from "@/components/Charts";
 
 type Detail = {
   submission: Submission;
@@ -56,6 +60,7 @@ const severityOrder = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3, INFO: 4 } as co
 
 export default function SubmissionDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const router = useRouter();
   const toast = useToast();
   const [data, setData] = useState<Detail | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -63,8 +68,22 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
   const [openFinding, setOpenFinding] = useState<string | null>(null);
   const [auditing, setAuditing] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [ref, setRef] = useState("");
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  async function removeSubmission() {
+    setDeleting(true);
+    try {
+      await fetchJson(`/api/submissions/${id}`, { method: "DELETE" });
+      toast("Submission deleted.", "ok");
+      router.push("/submissions");
+    } catch (err: any) {
+      toast(err.message, "bad");
+      setDeleting(false);
+    }
+  }
 
   const load = useCallback(async () => {
     try {
@@ -196,6 +215,9 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
                 <Button onClick={() => setEditOpen(true)}>
                   <Pencil className="h-3.5 w-3.5" /> Edit details
                 </Button>
+                <Button variant="danger" onClick={() => setDeleteOpen(true)} title="Delete submission" aria-label="Delete submission">
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
               </>
             )}
             {sub.auditStatus !== "NEVER_AUDITED" && (
@@ -222,7 +244,22 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
 
         {/* Summary strip */}
         <div className="grid grid-cols-2 border-t border-line md:grid-cols-4">
-          <Summary label="Verified requirements" value={stats ? `${stats.requirementsVerified} / ${stats.requirementsApplicable}` : "—"} tone="ok" />
+          <div className="flex items-center gap-3.5 border-line px-0 py-3.5 pr-4 md:border-r md:px-4 md:first:pl-0">
+            <RadialGauge
+              value={stats ? stats.requirementsVerified : 0}
+              max={stats && stats.requirementsApplicable > 0 ? stats.requirementsApplicable : 1}
+              size={52}
+              stroke={5}
+              tone={stats ? (stats.requirementsVerified / Math.max(1, stats.requirementsApplicable) >= 0.7 ? "ok" : "accent") : "neutral"}
+              label={stats && stats.requirementsApplicable > 0 ? `${Math.round((stats.requirementsVerified / stats.requirementsApplicable) * 100)}%` : "—"}
+            />
+            <div>
+              <div className="label">Verified</div>
+              <div className="mt-0.5 text-[18px] font-semibold tabular-nums text-ink">
+                {stats ? `${stats.requirementsVerified} / ${stats.requirementsApplicable}` : "—"}
+              </div>
+            </div>
+          </div>
           <Summary label="Need attention" value={stats ? String(stats.needsAttention) : "—"} tone={stats && stats.needsAttention > 0 ? "bad" : undefined} />
           <Summary label="Unresolved checks" value={stats ? String(stats.unresolved) : "—"} />
           <Summary
@@ -338,6 +375,25 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
         onUpdated={load}
       />
       {editOpen && <EditDetailsModal sub={sub} onClose={() => setEditOpen(false)} onSaved={load} />}
+      <Modal
+        open={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        title="Delete submission?"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setDeleteOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="danger" loading={deleting} onClick={removeSubmission}>
+              <Trash2 className="h-3.5 w-3.5" /> Delete
+            </Button>
+          </>
+        }
+      >
+        <p className="text-[13px] text-muted">
+          This permanently removes <strong className="text-ink">{sub.name}</strong> and its reproducibility plans from the local store. This cannot be undone.
+        </p>
+      </Modal>
     </div>
   );
 }
@@ -558,7 +614,17 @@ function AiProvenance({ sub }: { sub: Submission }) {
             <Fact label="Model" value={<span className="mono">{ai.model}</span>} />
             <Fact label="Endpoint" value={<span className="mono break-all">{ai.baseUrl}</span>} />
             <Fact label="Prompt version" value={<span className="mono">{ai.promptVersion}</span>} />
-            {ai.responseId && <Fact label="Response ID" value={<span className="mono break-all">{ai.responseId}</span>} />}
+            {ai.responseId && (
+              <Fact
+                label="Response ID"
+                value={
+                  <span className="inline-flex flex-wrap items-center gap-1.5">
+                    <span className="mono break-all">{ai.responseId}</span>
+                    <CopyButton value={ai.responseId} label="Copy" />
+                  </span>
+                }
+              />
+            )}
             {ai.totalTokens !== undefined && (
               <Fact label="Tokens" value={`${ai.totalTokens.toLocaleString()} (${ai.promptTokens ?? "?"} in / ${ai.completionTokens ?? "?"} out)`} />
             )}

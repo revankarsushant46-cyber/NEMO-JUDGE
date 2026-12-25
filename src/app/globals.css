@@ -4,24 +4,26 @@
 
 @layer base {
   * {
-    border-color: #252b24;
+    border-color: #222921;
   }
 
   html {
     -webkit-text-size-adjust: 100%;
     color-scheme: dark;
+    scroll-behavior: smooth;
   }
 
   body {
-    color: #eceff0;
-    background-color: #0a0c0a;
-    /* Ambient lime and violet light plus a fine technical grid. */
+    color: #f2f5ee;
+    background-color: #070907;
+    /* Layered aurora mesh + subtle precision dot/grid texture */
     background-image:
-      radial-gradient(900px 500px at 12% -10%, rgba(194, 240, 74, 0.09), transparent 60%),
-      radial-gradient(700px 420px at 100% 0%, rgba(168, 152, 232, 0.06), transparent 60%),
-      linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
-    background-size: auto, auto, 32px 32px, 32px 32px;
+      radial-gradient(1100px 560px at 8% -12%, rgba(194, 240, 74, 0.14), transparent 58%),
+      radial-gradient(880px 520px at 96% -4%, rgba(168, 152, 232, 0.12), transparent 58%),
+      radial-gradient(700px 500px at 50% 108%, rgba(194, 240, 74, 0.05), transparent 62%),
+      linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+    background-size: auto, auto, auto, 44px 44px, 44px 44px;
     background-attachment: fixed;
     font-feature-settings: "cv11", "ss01";
   }
@@ -33,7 +35,7 @@
   }
 
   ::selection {
-    background: rgba(194, 240, 74, 0.3);
+    background: rgba(194, 240, 74, 0.32);
     color: #fff;
   }
 
@@ -42,15 +44,15 @@
     height: 8px;
   }
   ::-webkit-scrollbar-thumb {
-    background: #353c33;
+    background: #333d31;
     border-radius: 4px;
     border: 2px solid transparent;
     background-clip: content-box;
   }
 
   select option {
-    background: #121612;
-    color: #eceff0;
+    background: #0f130f;
+    color: #f2f5ee;
   }
 
   input[type="number"] {
@@ -63,17 +65,65 @@
     @apply font-mono text-[12.5px];
   }
   .label {
-    @apply text-2xs font-medium uppercase tracking-[0.08em] text-faint;
+    @apply text-2xs font-medium uppercase tracking-[0.09em] text-faint;
   }
-  /* Glass panel: translucent graphite, thin border, soft depth. */
+  /* Bold obsidian glass card */
   .card {
-    @apply animate-rise rounded-lg border border-line/90 bg-surface/75 shadow-card backdrop-blur-md transition-colors duration-200 hover:border-line-strong;
+    @apply animate-rise rounded-lg border border-line/90 bg-surface/75 shadow-card backdrop-blur-xl transition-all duration-200 hover:border-line-strong;
+  }
+  .bento-card {
+    @apply relative overflow-hidden rounded-xl border border-line/90 bg-surface/75 shadow-bento backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-line-strong;
+    background-image: linear-gradient(165deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0) 42%);
+  }
+  .bento-accent {
+    @apply bento-card hover:border-accent/40 hover:shadow-glow;
+    background-image:
+      radial-gradient(420px 200px at 0% 0%, rgba(194, 240, 74, 0.11), transparent 65%),
+      linear-gradient(165deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 42%);
+  }
+  .bento-violet {
+    @apply bento-card hover:border-violet/40 hover:shadow-glow-violet;
+    background-image:
+      radial-gradient(420px 200px at 100% 0%, rgba(168, 152, 232, 0.12), transparent 65%),
+      linear-gradient(165deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0) 42%);
+  }
+  .card-highlight {
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, transparent 45%);
+  }
+  .skeleton-shimmer {
+    background: linear-gradient(90deg, #151b15 25%, #20281f 50%, #151b15 75%);
+    background-size: 200% 100%;
+    @apply animate-shimmer rounded;
   }
   .input {
-    @apply h-9 w-full rounded border border-line bg-page/70 px-3 text-sm text-ink placeholder:text-faint transition-colors duration-150 hover:border-line-strong focus:border-accent/70 focus:outline-none focus:ring-2 focus:ring-accent/20;
+    @apply h-9 w-full rounded-md border border-line bg-page/80 px-3 text-sm text-ink placeholder:text-faint transition-colors duration-150 hover:border-line-strong focus:border-accent/70 focus:outline-none focus:ring-2 focus:ring-accent/20;
   }
   .table-head {
-    @apply border-b border-line bg-subtle/60 text-left text-2xs font-medium uppercase tracking-[0.08em] text-faint;
+    @apply border-b border-line bg-elevated/80 text-left text-2xs font-medium uppercase tracking-[0.09em] text-faint;
+  }
+  .pill-kbd {
+    @apply inline-flex h-5 items-center rounded border border-line-strong/80 bg-page/90 px-1.5 font-mono text-[10.5px] text-muted;
+  }
+  .gradient-text {
+    @apply bg-gradient-to-br from-[#D8FF70] via-[#F2F5EE] to-[#B7A9F0] bg-clip-text text-transparent;
+  }
+  .hero-mesh {
+    background:
+      radial-gradient(circle at 20% 25%, rgba(194, 240, 74, 0.22), transparent 48%),
+      radial-gradient(circle at 80% 30%, rgba(168, 152, 232, 0.2), transparent 50%),
+      radial-gradient(circle at 50% 80%, rgba(156, 224, 90, 0.08), transparent 52%);
+    filter: blur(52px);
+  }
+  .edge-beam {
+    @apply pointer-events-none absolute inset-x-0 top-0 h-px overflow-hidden;
+  }
+  .edge-beam::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 45%;
+    background: linear-gradient(90deg, transparent, rgba(194, 240, 74, 0.75), rgba(168, 152, 232, 0.6), transparent);
+    animation: beam 4.2s ease-in-out infinite;
   }
 }
 

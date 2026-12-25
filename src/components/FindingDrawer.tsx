@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ExternalLink, Info, Lightbulb } from "lucide-react";
 import { AuditFinding, EvidenceRecord, RequirementCriterion } from "@/types";
 import { fetchJson, formatDateTime, METHOD_META, STATUS_META } from "@/lib/format";
-import { Badge, Button, Drawer, MethodLabel, SeverityLabel, StatusBadge, useReviewerName, useToast } from "./ui";
+import { Badge, Button, CopyButton, Drawer, MethodLabel, SeverityLabel, StatusBadge, useReviewerName, useToast } from "./ui";
 
 export function EvidenceBlock({ evidence, repoUrl, commit }: { evidence: EvidenceRecord; repoUrl?: string; commit?: string }) {
   const githubLink =
@@ -26,11 +26,14 @@ export function EvidenceBlock({ evidence, repoUrl, commit }: { evidence: Evidenc
             <span>{evidence.kind === "ABSENCE" ? "Absence of evidence" : evidence.kind === "SUBMISSION_FIELD" ? "Submission field" : "Repository metadata"}</span>
           )}
         </div>
-        {githubLink && (
-          <a href={githubLink} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-1 text-2xs text-accent hover:underline">
-            Open <ExternalLink className="h-3 w-3" />
-          </a>
-        )}
+        <div className="flex shrink-0 items-center gap-1">
+          {evidence.snippet && <CopyButton value={evidence.snippet} label="Copy" />}
+          {githubLink && (
+            <a href={githubLink} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-2xs font-medium text-accent transition-colors hover:bg-accent-soft">
+              Open <ExternalLink className="h-3 w-3" />
+            </a>
+          )}
+        </div>
       </div>
       <div className="px-3 py-2 text-[13px] text-muted">{evidence.description}</div>
       {lines.length > 0 && (

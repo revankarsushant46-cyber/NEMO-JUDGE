@@ -16,6 +16,7 @@ import {
   Modal,
   Notice,
   PageHeader,
+  ProgressBar,
   Section,
   SeverityLabel,
   Skeleton,
@@ -25,6 +26,7 @@ import {
   useToast,
 } from "@/components/ui";
 import { FindingDrawer } from "@/components/FindingDrawer";
+import { RubricRadar } from "@/components/Charts";
 
 type Detail = { submission: Submission; auditTrail: AuditTrailEntry[]; profile: RequirementProfile; rubric: Rubric };
 
@@ -199,29 +201,48 @@ function WorkbenchInner() {
                     Demo data: decisions cannot be recorded for fictional submissions.
                   </Notice>
                 )}
-                <Section>
-                  <div className="flex flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:justify-between">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Link href={`/submissions/${sub.id}`} className="text-[15px] font-semibold hover:text-accent">
-                          {sub.name}
-                        </Link>
-                        <Badge tone={REVIEW_STATUS_META[sub.evaluationStatus].tone}>{REVIEW_STATUS_META[sub.evaluationStatus].label}</Badge>
+                <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_280px]">
+                  <div className="bento-accent flex flex-col justify-between p-5">
+                    <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link href={`/submissions/${sub.id}`} className="text-[18px] font-semibold tracking-[-0.015em] hover:text-accent">
+                            {sub.name}
+                          </Link>
+                          <Badge tone={REVIEW_STATUS_META[sub.evaluationStatus].tone}>{REVIEW_STATUS_META[sub.evaluationStatus].label}</Badge>
+                        </div>
+                        <div className="mt-1 text-[13px] text-muted">
+                          <span className="mono">
+                            {sub.owner}/{sub.repo} @ {shortSha(sub.analyzedCommit)}
+                          </span>{" "}
+                          · {TRACK_LABELS[sub.track]}
+                          {sub.stats && ` · ${sub.stats.requirementsVerified}/${sub.stats.requirementsApplicable} requirements verified, ${sub.stats.needsAttention} need attention`}
+                        </div>
                       </div>
-                      <div className="mt-0.5 text-[13px] text-muted">
-                        <span className="mono">
-                          {sub.owner}/{sub.repo} @ {shortSha(sub.analyzedCommit)}
-                        </span>{" "}
-                        · {TRACK_LABELS[sub.track]}
-                        {sub.stats && ` · ${sub.stats.requirementsVerified}/${sub.stats.requirementsApplicable} requirements verified, ${sub.stats.needsAttention} need attention`}
+                      <div className="flex shrink-0 items-center gap-5">
+                        <ScoreBlock label="Judge score" score={judgeScore!} total={rubric.criteria.length} />
+                        <ScoreBlock label="AI suggestion" score={aiScore!} total={rubric.criteria.length} provisional />
                       </div>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-4">
-                      <ScoreBlock label="Judge score" score={judgeScore!} total={rubric.criteria.length} />
-                      <ScoreBlock label="AI suggestion" score={aiScore!} total={rubric.criteria.length} provisional />
                     </div>
                   </div>
-                </Section>
+
+                  <div className="bento-card flex flex-col items-center justify-center p-4">
+                    <div className="label mb-1">Rubric balance</div>
+                    <RubricRadar
+                      size={190}
+                      axes={rubric.criteria.map((c) => {
+                        const a = sub.rubricAssessments.find((x) => x.criterionId === c.id);
+                        return {
+                          label: c.name,
+                          short: c.id,
+                          max: c.maxPoints,
+                          judge: a?.judgePoints,
+                          suggested: a?.suggestedPoints,
+                        };
+                      })}
+                    />
+                  </div>
+                </div>
 
                 <Section title="Rubric" actions={<span className="text-2xs text-muted">{rubric.name}</span>}>
                   <ul className="divide-y divide-line">
@@ -255,21 +276,35 @@ function WorkbenchInner() {
                     {reviewQueue.length === 0 ? (
                       <p className="px-4 py-5 text-center text-[13px] text-muted">{sub.auditStatus === "NEVER_AUDITED" ? "Run an audit first." : "Nothing flagged for review."}</p>
                     ) : (
-                      <ul className="max-h-[420px] divide-y divide-line overflow-y-auto">
-                        {reviewQueue.map((f) => (
-                          <li key={f.id}>
-                            <button onClick={() => setOpenFinding(f.id)} className="w-full px-4 py-2.5 text-left transition-colors hover:bg-subtle/60">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <StatusBadge status={f.status} />
-                                <SeverityLabel severity={f.severity} />
-                                {f.humanReviewStatus !== "PENDING" && <Badge tone="accent">{f.humanReviewStatus.toLowerCase()}</Badge>}
-                              </div>
-                              <div className="mt-1 text-[13px] font-medium">{f.title}</div>
-                              <div className="mono text-[11.5px] text-faint">{f.criterionId}</div>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
+                      <>
+                        <div className="flex flex-wrap items-center gap-2 border-b border-line bg-subtle/30 px-4 py-2 text-2xs text-muted">
+                          <span>Review progress:</span>
+                          <span className="font-medium text-ink">
+                            {reviewQueue.filter((f) => f.humanReviewStatus !== "PENDING").length} / {reviewQueue.length} decided
+                          </span>
+                          <ProgressBar
+                            value={reviewQueue.filter((f) => f.humanReviewStatus !== "PENDING").length}
+                            max={Math.max(1, reviewQueue.length)}
+                            tone="accent"
+                            className="w-28"
+                          />
+                        </div>
+                        <ul className="max-h-[420px] divide-y divide-line overflow-y-auto">
+                          {reviewQueue.map((f) => (
+                            <li key={f.id}>
+                              <button onClick={() => setOpenFinding(f.id)} className="w-full px-4 py-2.5 text-left transition-colors hover:bg-subtle/60">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <StatusBadge status={f.status} />
+                                  <SeverityLabel severity={f.severity} />
+                                  {f.humanReviewStatus !== "PENDING" && <Badge tone="accent">{f.humanReviewStatus.toLowerCase()}</Badge>}
+                                </div>
+                                <div className="mt-1 text-[13px] font-medium">{f.title}</div>
+                                <div className="mono text-[11.5px] text-faint">{f.criterionId}</div>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </>
                     )}
                   </Section>
 
@@ -414,6 +449,26 @@ function RubricRow({
         </div>
         <p className="mt-0.5 text-[13px] text-muted">{criterion.description}</p>
         <p className="mt-1 text-2xs text-faint">Guidance: {criterion.guidance}</p>
+        <div className="mt-2.5 flex items-center gap-3">
+          <div className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-subtle" title="Judge score progress">
+            {assessment?.judgePoints !== undefined && (
+              <div
+                className="h-full rounded-full bg-accent transition-all duration-300"
+                style={{ width: `${Math.min(100, (assessment.judgePoints / criterion.maxPoints) * 100)}%` }}
+              />
+            )}
+            {assessment?.suggestedPoints !== undefined && (
+              <div
+                className="absolute top-0 h-full w-0.5 bg-violet"
+                style={{ left: `${Math.min(100, (assessment.suggestedPoints / criterion.maxPoints) * 100)}%` }}
+                title={`AI suggestion: ${assessment.suggestedPoints}/${criterion.maxPoints}`}
+              />
+            )}
+          </div>
+          <span className="mono w-16 text-right text-[11px] text-muted tabular-nums">
+            {assessment?.judgePoints !== undefined ? `${assessment.judgePoints}/${criterion.maxPoints}` : "—"}
+          </span>
+        </div>
         {assessment?.suggestedPoints !== undefined ? (
           <div className="mt-2 rounded-md border border-line bg-subtle/50 px-3 py-2 text-[13px]">
             <div className="flex items-center gap-1.5 text-2xs font-medium text-muted">
