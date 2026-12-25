@@ -151,14 +151,20 @@ export function validateAiOutput(
   return { findings, rubricSuggestions, rejected };
 }
 
+/** Neutralizes opening/closing <evidence> tags (any case, whitespace, or attributes) to block prompt-boundary forging. */
+export function sanitizeEvidenceText(raw: string): string {
+  return raw.replace(/<\s*(\/?)\s*evidence\b/gi, "<\u200B$1evidence");
+}
+
 /** Serialises evidence into delimited, provenance-labelled blocks within a size budget. */
 export function buildEvidencePack(evidence: EvidenceRecord[], budget = AI_LIMITS.maxContextChars): { text: string; sentIds: string[] } {
   const sentIds: string[] = [];
   let text = "";
   for (const e of evidence) {
-    const loc = e.filePath ? ` path="${e.filePath}"${e.startLine ? ` lines="${e.startLine}-${e.endLine ?? e.startLine}"` : ""}` : "";
-    const body = (e.snippet || "").slice(0, AI_LIMITS.maxExcerptChars).replace(/<\/evidence>/gi, "</ evidence>");
-    const block = `<evidence id="${e.id}" kind="${e.kind}"${loc}>\n${e.description}\n${body}\n</evidence>\n`;
+    const loc = e.filePath ? ` path="${e.filePath.replace(/"/g, "")}"${e.startLine ? ` lines="${e.startLine}-${e.endLine ?? e.startLine}"` : ""}` : "";
+    const desc = sanitizeEvidenceText(e.description || "");
+    const body = sanitizeEvidenceText((e.snippet || "").slice(0, AI_LIMITS.maxExcerptChars));
+    const block = `<evidence id="${e.id}" kind="${e.kind}"${loc}>\n${desc}\n${body}\n</evidence>\n`;
     if (text.length + block.length > budget) break;
     text += block;
     sentIds.push(e.id);

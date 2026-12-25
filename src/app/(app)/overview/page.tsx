@@ -50,6 +50,7 @@ export default function OverviewPage() {
   return (
     <div className="pb-16">
       <PageHeader
+        art="overview"
         eyebrow={
           <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-accent">
             <Sparkles className="h-3.5 w-3.5" /> Workspace Overview
@@ -79,7 +80,7 @@ export default function OverviewPage() {
             <div className="edge-beam" />
             <div className="min-w-0">
               <div className="label text-accent">Verification Pulse</div>
-              <div className="mt-1.5 text-[22px] font-semibold tracking-[-0.02em] text-ink">
+              <div className="mt-2 text-[28px] font-semibold leading-tight tracking-[-0.025em] text-ink sm:text-[32px]">
                 {realFindings.length > 0 ? `${verifiedCount} of ${realFindings.length} verified` : "Ready to audit"}
               </div>
               <p className="mt-1 text-[13px] text-muted">
@@ -148,9 +149,9 @@ export default function OverviewPage() {
                     <m.Icon className="h-4 w-4" aria-hidden />
                   </div>
                 </div>
-                <div className="mt-3 flex items-baseline gap-2">
-                  <span className={`mono text-[28px] font-semibold leading-none tabular-nums ${m.valCls}`}>
-                    {m.value === null ? <Skeleton className="h-8 w-12" /> : m.value}
+                <div className="mt-3 flex items-baseline gap-2.5">
+                  <span className={`mono text-[34px] font-semibold leading-none tabular-nums sm:text-[38px] ${m.valCls}`}>
+                    {m.value === null ? <Skeleton className="h-9 w-14" /> : m.value}
                   </span>
                   <span className="text-2xs text-faint">{m.hint}</span>
                 </div>

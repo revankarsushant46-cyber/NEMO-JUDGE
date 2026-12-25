@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ALL_TRACKS, HackathonTrack, TRACK_LABELS } from "@/types";
 import { fetchJson } from "@/lib/format";
 import { Button, Modal, useToast } from "./ui";
+import { Select } from "./Select";
 
 export function NewSubmissionModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const router = useRouter();
@@ -76,22 +77,28 @@ export function NewSubmissionModal({ open, onClose }: { open: boolean; onClose: 
           <label htmlFor="profile" className="mb-1.5 block text-[13px] font-medium">
             Check against
           </label>
-          <select id="profile" className="input" value={profileId} onChange={(e) => setProfileId(e.target.value)}>
-            <option value="prof_nebius_nvidia_2026">Nebius x NVIDIA Hackathon 2026 requirements</option>
-            <option value="prof_oss_readiness">Open-source release readiness (general)</option>
-          </select>
+          <Select
+            id="profile"
+            value={profileId}
+            onChange={setProfileId}
+            aria-label="Check against"
+            options={[
+              { value: "prof_nebius_nvidia_2026", label: "Nebius x NVIDIA Hackathon 2026 requirements" },
+              { value: "prof_oss_readiness", label: "Open-source release readiness (general)" },
+            ]}
+          />
         </div>
         <div>
           <label htmlFor="track" className="mb-1.5 block text-[13px] font-medium">
             Track
           </label>
-          <select id="track" className="input" value={track} onChange={(e) => setTrack(e.target.value as HackathonTrack)}>
-            {ALL_TRACKS.map((t) => (
-              <option key={t} value={t}>
-                {TRACK_LABELS[t]}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="track"
+            value={track}
+            onChange={(v) => setTrack(v as HackathonTrack)}
+            aria-label="Track"
+            options={ALL_TRACKS.map((t) => ({ value: t, label: TRACK_LABELS[t] }))}
+          />
         </div>
         <div>
           <label htmlFor="tagline" className="mb-1.5 block text-[13px] font-medium">

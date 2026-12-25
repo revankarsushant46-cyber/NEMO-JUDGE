@@ -129,6 +129,7 @@ function WorkbenchInner() {
   return (
     <div className="pb-16">
       <PageHeader
+        art="evaluation"
         title="Evaluation Workbench"
         description="Review evidence, record decisions and score against the rubric. AI suggestions are provisional; only judge scores count."
         actions={

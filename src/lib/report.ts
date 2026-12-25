@@ -65,8 +65,8 @@ export function buildMarkdownReport(sub: Submission, profile: RequirementProfile
       ""
     );
     if (ai.overallAssessment) push(`> ${cell(ai.overallAssessment)}`, "");
-    if (ai.discrepancies?.length) push("**Claim-versus-evidence discrepancies (advisory)**", "", ...ai.discrepancies.map((d) => `- ${d}`), "");
-    if (ai.judgeQuestions?.length) push("**Suggested questions for the team (advisory)**", "", ...ai.judgeQuestions.map((q, i) => `${i + 1}. ${q}`), "");
+    if (ai.discrepancies?.length) push("**Claim-versus-evidence discrepancies (advisory)**", "", ...ai.discrepancies.map((d) => `- ${cell(d)}`), "");
+    if (ai.judgeQuestions?.length) push("**Suggested questions for the team (advisory)**", "", ...ai.judgeQuestions.map((q, i) => `${i + 1}. ${cell(q)}`), "");
   }
 
   push("## Rubric (judge scores)", "", "| Criterion | Weight | Judge points | AI suggestion (provisional) |", "|---|---|---|---|");

@@ -31,8 +31,19 @@ export function isPrivateAddress(ip: string): boolean {
   if (net.isIPv6(ip)) {
     const v = ip.toLowerCase();
     if (v === "::" || v === "::1") return true;
-    if (v.startsWith("::ffff:")) return isPrivateAddress(v.slice(7));
-    return /^(fc|fd|fe8|fe9|fea|feb|ff)/.test(v);
+    if (v.startsWith("::ffff:")) {
+      const tail = v.slice(7);
+      if (net.isIPv4(tail)) return isPrivateAddress(tail);
+      // Handle WHATWG-normalized hex form, e.g. ::ffff:7f00:1 -> 127.0.0.1
+      const m = tail.match(/^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+      if (m) {
+        const hi = parseInt(m[1], 16);
+        const lo = parseInt(m[2], 16);
+        return isPrivateAddress(`${hi >> 8}.${hi & 0xff}.${lo >> 8}.${lo & 0xff}`);
+      }
+      return true;
+    }
+    return /^(fc|fd|fe8|fe9|fea|feb|fec|fed|fee|fef|ff)/.test(v);
   }
   return true;
 }

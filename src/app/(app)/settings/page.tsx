@@ -65,7 +65,7 @@ export default function SettingsPage() {
 
   return (
     <div className="pb-16">
-      <PageHeader title="Settings" description="Configuration status for this deployment. Secret values are never sent to the browser." />
+      <PageHeader art="settings" title="Settings" description="Configuration status for this deployment. Secret values are never sent to the browser." />
       <div className="w-full space-y-4 px-4 pt-5 sm:px-8">
         {error && <ErrorState message={error} onRetry={load} />}
         {!status && !error && <Skeleton className="h-48" />}

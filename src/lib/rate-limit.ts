@@ -16,8 +16,18 @@ export function clientIp(req: NextRequest): string {
   return req.headers.get("x-forwarded-for")?.split(",")[0].trim() || req.headers.get("x-real-ip") || "local";
 }
 
+const MAX_BUCKETS = 500;
+
+function pruneExpired(now: number) {
+  if (buckets.size <= MAX_BUCKETS) return;
+  for (const [id, b] of buckets) {
+    if (now >= b.resetAt) buckets.delete(id);
+  }
+}
+
 /** Returns null if allowed, or the seconds until the window resets. */
 export function checkRateLimit(key: keyof typeof RATE_LIMITS, ip: string, now = Date.now()): number | null {
+  pruneExpired(now);
   const { max, windowMs } = RATE_LIMITS[key];
   const id = `${key}:${ip}`;
   const b = buckets.get(id);
@@ -28,6 +38,10 @@ export function checkRateLimit(key: keyof typeof RATE_LIMITS, ip: string, now = 
   if (b.count >= max) return Math.ceil((b.resetAt - now) / 1000);
   b.count++;
   return null;
+}
+
+export function getRateLimitBucketCount(): number {
+  return buckets.size;
 }
 
 export function rateLimitMessage(seconds: number): string {

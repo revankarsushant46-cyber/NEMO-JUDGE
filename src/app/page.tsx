@@ -112,7 +112,7 @@ export default function LandingPage() {
         <section id="features" className="w-full scroll-mt-20 px-5 py-16 sm:px-8 lg:px-12">
           <div className="mb-10 max-w-2xl">
             <p className="label text-accent">Built for honesty</p>
-            <h2 className="mt-2 text-[28px] font-semibold tracking-[-0.02em] sm:text-[36px]">
+            <h2 className="mt-2 text-[34px] font-semibold leading-[1.08] tracking-[-0.025em] sm:text-[48px]">
               Engineered so nothing is fabricated.
             </h2>
             <p className="mt-2.5 text-[15px] text-muted">
@@ -193,7 +193,7 @@ export default function LandingPage() {
           <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <p className="label text-accent">Pipeline</p>
-              <h2 className="mt-1.5 text-[26px] font-semibold tracking-[-0.02em] sm:text-[32px]">How it works</h2>
+              <h2 className="mt-1.5 text-[32px] font-semibold leading-[1.08] tracking-[-0.025em] sm:text-[44px]">How it works</h2>
             </div>
             <p className="max-w-md text-[14px] text-muted">Five transparent stages from public GitHub URL to recorded evaluation.</p>
           </div>
@@ -228,7 +228,7 @@ export default function LandingPage() {
                 <div className="mb-3 inline-flex items-center gap-2 text-[12.5px] font-medium text-accent">
                   <Scale className="h-4 w-4" /> AI assists judges. It does not replace them.
                 </div>
-                <h2 className="text-[24px] font-semibold tracking-[-0.02em] text-ink sm:text-[30px]">
+                <h2 className="text-[28px] font-semibold leading-[1.1] tracking-[-0.025em] text-ink sm:text-[38px]">
                   Ready to inspect your next submission?
                 </h2>
                 <p className="mt-2 text-[14.5px] text-muted">

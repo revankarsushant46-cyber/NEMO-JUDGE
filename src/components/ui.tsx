@@ -6,6 +6,7 @@ import { AlertTriangle, Check, CheckCircle2, CircleDashed, CircleSlash, Copy, He
 import { clsx } from "clsx";
 import { FindingSeverity, FindingStatus, VerificationMethod } from "@/types";
 import { METHOD_META, STATUS_META, Tone } from "@/lib/format";
+import { HeaderArtVariant, PageHeaderArt } from "./PageHeaderArt";
 
 export const cn = clsx;
 
@@ -152,20 +153,25 @@ export function PageHeader({
   description,
   actions,
   eyebrow,
+  art,
 }: {
   title: React.ReactNode;
   description?: React.ReactNode;
   actions?: React.ReactNode;
   eyebrow?: React.ReactNode;
+  art?: HeaderArtVariant;
 }) {
   return (
-    <div className="flex flex-col gap-3 border-b border-line bg-surface/40 px-4 py-6 backdrop-blur-md sm:flex-row sm:items-end sm:justify-between sm:px-8">
-      <div className="min-w-0">
-        {eyebrow && <div className="mb-1 text-[13px] text-muted">{eyebrow}</div>}
-        <h1 className="text-[20px] font-semibold tracking-[-0.01em] text-ink">{title}</h1>
-        {description && <p className="mt-1 max-w-2xl text-[13px] text-muted">{description}</p>}
+    <div className="relative overflow-hidden border-b border-line bg-surface/40 px-4 py-8 backdrop-blur-md sm:flex sm:items-end sm:justify-between sm:gap-6 sm:px-8 sm:py-10">
+      {art && <PageHeaderArt variant={art} />}
+      <div className="relative z-10 min-w-0 flex-1">
+        {eyebrow && <div className="mb-2 text-[12.5px] font-medium text-muted">{eyebrow}</div>}
+        <h1 className="text-[34px] font-semibold leading-[1.06] tracking-[-0.03em] text-ink sm:text-[46px] lg:text-[52px]">
+          {title}
+        </h1>
+        {description && <p className="mt-2.5 max-w-2xl text-[14.5px] leading-relaxed text-muted sm:text-[15.5px]">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="relative z-10 mt-4 flex shrink-0 flex-wrap items-center gap-2.5 sm:mt-0">{actions}</div>}
     </div>
   );
 }

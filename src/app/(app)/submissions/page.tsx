@@ -8,6 +8,7 @@ import { ALL_TRACKS, Submission, TRACK_LABELS } from "@/types";
 import { AUDIT_STATUS_META, fetchJson, formatDateTime, formatRelative, REVIEW_STATUS_META } from "@/lib/format";
 import { Badge, Button, DemoBadge, EmptyState, ErrorState, PageHeader, ProgressBar, Section, Skeleton, cn } from "@/components/ui";
 import { NewSubmissionModal } from "@/components/NewSubmissionModal";
+import { Select } from "@/components/Select";
 
 type SortKey = "name" | "lastAudited" | "attention";
 
@@ -75,6 +76,7 @@ function SubmissionsInner() {
   return (
     <div className="pb-16">
       <PageHeader
+        art="submissions"
         title="Submissions"
         description="Repositories registered for auditing. Each audit is pinned to the exact commit it analyzed."
         actions={
@@ -89,22 +91,26 @@ function SubmissionsInner() {
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-faint" />
             <input className="input pl-8" placeholder="Search project or owner/repo" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search submissions" />
           </div>
-          <select className="input sm:w-56" value={track} onChange={(e) => setTrack(e.target.value)} aria-label="Filter by track">
-            <option value="ALL">All tracks</option>
-            {ALL_TRACKS.map((t) => (
-              <option key={t} value={t}>
-                {TRACK_LABELS[t]}
-              </option>
-            ))}
-          </select>
-          <select className="input sm:w-44" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by audit status">
-            <option value="ALL">All audit statuses</option>
-            {Object.entries(AUDIT_STATUS_META).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v.label}
-              </option>
-            ))}
-          </select>
+          <Select
+            className="sm:w-60"
+            value={track}
+            onChange={setTrack}
+            aria-label="Filter by track"
+            options={[
+              { value: "ALL", label: "All tracks" },
+              ...ALL_TRACKS.map((t) => ({ value: t, label: TRACK_LABELS[t] })),
+            ]}
+          />
+          <Select
+            className="sm:w-48"
+            value={status}
+            onChange={setStatus}
+            aria-label="Filter by audit status"
+            options={[
+              { value: "ALL", label: "All audit statuses" },
+              ...Object.entries(AUDIT_STATUS_META).map(([k, v]) => ({ value: k, label: v.label })),
+            ]}
+          />
           {hasFilters && (
             <Button variant="ghost" size="sm" onClick={clearFilters} className="h-9">
               <X className="h-3.5 w-3.5" /> Clear

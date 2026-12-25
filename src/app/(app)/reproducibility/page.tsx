@@ -55,6 +55,7 @@ export default function ReproducibilityPage() {
   return (
     <div className="pb-16">
       <PageHeader
+        art="reproducibility"
         title="Reproducibility Lab"
         description="Detects how each project would be installed, built and tested, and reports honestly whether that was attempted."
       />

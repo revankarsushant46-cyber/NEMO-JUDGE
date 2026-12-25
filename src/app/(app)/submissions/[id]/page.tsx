@@ -37,6 +37,8 @@ import {
 import { FindingDrawer } from "@/components/FindingDrawer";
 import { ReproJobView } from "@/components/ReproJobView";
 import { RadialGauge } from "@/components/Charts";
+import { PageHeaderArt } from "@/components/PageHeaderArt";
+import { Select } from "@/components/Select";
 
 type Detail = {
   submission: Submission;
@@ -171,18 +173,19 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
   return (
     <div className="pb-16">
       {/* Header */}
-      <div className="border-b border-line bg-surface/40 px-4 pt-4 backdrop-blur-md sm:px-8 sm:pt-5">
-        <nav className="mb-2 flex items-center gap-1 text-[13px] text-muted" aria-label="Breadcrumb">
+      <div className="relative overflow-hidden border-b border-line bg-surface/40 px-4 pt-6 backdrop-blur-md sm:px-8 sm:pt-8">
+        <PageHeaderArt variant="submissions" />
+        <nav className="relative z-10 mb-2.5 flex items-center gap-1 text-[13px] text-muted" aria-label="Breadcrumb">
           <Link href="/submissions" className="hover:text-ink">
             Submissions
           </Link>
           <ChevronRight className="h-3.5 w-3.5" />
           <span className="truncate text-ink">{sub.name}</span>
         </nav>
-        <div className="flex flex-col gap-3 pb-4 md:flex-row md:items-start md:justify-between">
+        <div className="relative z-10 flex flex-col gap-4 pb-6 md:flex-row md:items-start md:justify-between">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-[20px] font-semibold tracking-[-0.01em]">{sub.name}</h1>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-[30px] font-semibold leading-[1.08] tracking-[-0.025em] text-ink sm:text-[40px]">{sub.name}</h1>
               {sub.isDemo && <DemoBadge />}
               <Badge tone={AUDIT_STATUS_META[sub.auditStatus].tone}>{AUDIT_STATUS_META[sub.auditStatus].label}</Badge>
             </div>
@@ -525,29 +528,42 @@ function FindingsList({ findings, criteria, onOpen }: { findings: AuditFinding[]
       title="Findings"
       actions={
         <div className="flex flex-wrap gap-2">
-          <select className="input h-8 w-auto text-[13px]" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status">
-            <option value="ALL">All statuses</option>
-            <option value="OPEN">Open (not verified)</option>
-            {Object.entries(STATUS_META).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v.label}
-              </option>
-            ))}
-          </select>
-          <select className="input h-8 w-auto text-[13px]" value={severity} onChange={(e) => setSeverity(e.target.value)} aria-label="Filter by severity">
-            <option value="ALL">All severities</option>
-            {["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"].map((s) => (
-              <option key={s} value={s}>
-                {s.charAt(0) + s.slice(1).toLowerCase()}
-              </option>
-            ))}
-          </select>
-          <select className="input h-8 w-auto text-[13px]" value={method} onChange={(e) => setMethod(e.target.value)} aria-label="Filter by method">
-            <option value="ALL">All methods</option>
-            <option value="DETERMINISTIC">Deterministic</option>
-            <option value="AI_ASSISTED">AI-assisted</option>
-            <option value="REPRODUCIBILITY">Reproducibility</option>
-          </select>
+          <Select
+            size="sm"
+            className="w-auto min-w-[160px]"
+            value={status}
+            onChange={setStatus}
+            aria-label="Filter by status"
+            options={[
+              { value: "ALL", label: "All statuses" },
+              { value: "OPEN", label: "Open (not verified)" },
+              ...Object.entries(STATUS_META).map(([k, v]) => ({ value: k, label: v.label })),
+            ]}
+          />
+          <Select
+            size="sm"
+            className="w-auto min-w-[140px]"
+            value={severity}
+            onChange={setSeverity}
+            aria-label="Filter by severity"
+            options={[
+              { value: "ALL", label: "All severities" },
+              ...["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"].map((s) => ({ value: s, label: s.charAt(0) + s.slice(1).toLowerCase() })),
+            ]}
+          />
+          <Select
+            size="sm"
+            className="w-auto min-w-[150px]"
+            value={method}
+            onChange={setMethod}
+            aria-label="Filter by method"
+            options={[
+              { value: "ALL", label: "All methods" },
+              { value: "DETERMINISTIC", label: "Deterministic" },
+              { value: "AI_ASSISTED", label: "AI-assisted" },
+              { value: "REPRODUCIBILITY", label: "Reproducibility" },
+            ]}
+          />
         </div>
       }
     >

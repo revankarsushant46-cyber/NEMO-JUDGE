@@ -58,7 +58,7 @@ export function parseGithubUrl(rawUrl: string): ParsedGithubUrl {
   const cleaned = rawUrl.trim();
   // Supports https://github.com/owner/repo(.git)(/tree/branch) and git@github.com:owner/repo.git
   const match = cleaned.match(
-    /^(?:https?:\/\/(?:www\.)?github\.com\/|git@github\.com:)([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?(?:\/tree\/([A-Za-z0-9_./-]+?))?\/?(?:[?#].*)?$/
+    /^(?:https?:\/\/(?:www\.)?github\.com\/|git@github\.com:)([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?(?:\/tree\/([A-Za-z0-9_./-]+?))?\/?(?:[?#].*)?$/i
   );
 
   if (!match) {
@@ -138,9 +138,12 @@ export function selectFilesToFetch(
   readmePath?: string
 ): { selected: string[]; skippedForSize: string[] } {
   const skippedForSize: string[] = [];
-  const mandatory = tree.filter((t) => ALWAYS_FETCH.some((re) => re.test(t.path)) || t.path === readmePath);
+  const maxMandatory = 20;
+  const mandatoryAll = tree.filter((t) => ALWAYS_FETCH.some((re) => re.test(t.path)) || t.path === readmePath);
+  const mandatory = mandatoryAll.slice(0, maxMandatory);
+  const mandatorySet = new Set(mandatory.map((t) => t.path));
   const candidates = tree
-    .filter((t) => !mandatory.includes(t))
+    .filter((t) => !mandatorySet.has(t.path))
     .filter((t) => SOURCE_EXTENSIONS.test(t.path) && !EXCLUDED_DIRS.test(t.path) && !LOCKFILES.test(t.path))
     .sort((a, b) => {
       const pa = PRIORITY_HINTS.test(a.path) ? 0 : 1;

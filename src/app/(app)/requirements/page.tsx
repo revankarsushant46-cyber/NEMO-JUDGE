@@ -5,6 +5,7 @@ import { ExternalLink, Lock } from "lucide-react";
 import { RequirementProfile, Rubric, TRACK_LABELS, ALL_TRACKS } from "@/types";
 import { fetchJson, formatDateTime } from "@/lib/format";
 import { Badge, Button, ErrorState, MethodLabel, Notice, PageHeader, Section, SeverityLabel, Skeleton, Tabs } from "@/components/ui";
+import { Select } from "@/components/Select";
 
 export default function RequirementsPage() {
   const [data, setData] = useState<{ profiles: RequirementProfile[]; rubrics: Rubric[] } | null>(null);
@@ -30,6 +31,7 @@ export default function RequirementsPage() {
   return (
     <div className="pb-16">
       <PageHeader
+        art="requirements"
         title="Requirements & Rubrics"
         description="Versioned configuration that audits and evaluations are checked against. Each audit run records the profile version it used."
         actions={
@@ -53,13 +55,13 @@ export default function RequirementsPage() {
         {profile && tab === "profile" && (
           <>
             {tab === "profile" && data && data.profiles.length > 1 && (
-              <select className="input w-auto" value={profileIdx} onChange={(e) => setProfileIdx(Number(e.target.value))} aria-label="Requirement profile">
-                {data.profiles.map((p, i) => (
-                  <option key={p.id} value={i}>
-                    {p.name} (v{p.version})
-                  </option>
-                ))}
-              </select>
+              <Select
+                className="w-full sm:w-auto sm:min-w-[320px]"
+                value={String(profileIdx)}
+                onChange={(v) => setProfileIdx(Number(v))}
+                aria-label="Requirement profile"
+                options={data.profiles.map((p, i) => ({ value: String(i), label: `${p.name} (v${p.version})` }))}
+              />
             )}
             <Section>
               <div className="grid gap-4 px-4 py-3 text-[13px] md:grid-cols-[minmax(0,1fr)_auto]">
