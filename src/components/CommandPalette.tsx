@@ -12,6 +12,7 @@ import {
   Plus,
   Search,
   Settings,
+  Trophy,
 } from "lucide-react";
 import { Submission } from "@/types";
 import { fetchJson } from "@/lib/format";
@@ -32,6 +33,7 @@ const STATIC_COMMANDS: CommandItem[] = [
   { id: "nav-overview", group: "Navigate", label: "Overview", subtitle: "Workspace metrics and breakdown", href: "/overview", icon: LayoutDashboard },
   { id: "nav-submissions", group: "Navigate", label: "Submissions", subtitle: "Browse and filter repositories", href: "/submissions", icon: FolderGit2 },
   { id: "nav-eval", group: "Navigate", label: "Evaluation Workbench", subtitle: "Score rubrics and review findings", href: "/evaluation", icon: Gavel },
+  { id: "nav-leaderboard", group: "Navigate", label: "Leaderboard & Compare", subtitle: "Rank and compare submissions side by side", href: "/leaderboard", icon: Trophy },
   { id: "nav-repro", group: "Navigate", label: "Reproducibility Lab", subtitle: "Detected build & test plans", href: "/reproducibility", icon: FlaskConical },
   { id: "nav-reqs", group: "Navigate", label: "Requirements & Rubrics", subtitle: "Versioned checklist configuration", href: "/requirements", icon: ListChecks },
   { id: "nav-settings", group: "Navigate", label: "Settings", subtitle: "Nebius Nemotron & GitHub status", href: "/settings", icon: Settings },

@@ -3,11 +3,12 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowDown, ArrowUp, Download, FolderGit2, Plus, Search, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Download, FolderGit2, Layers, Plus, Search, X } from "lucide-react";
 import { ALL_TRACKS, Submission, TRACK_LABELS } from "@/types";
 import { AUDIT_STATUS_META, fetchJson, formatDateTime, formatRelative, REVIEW_STATUS_META } from "@/lib/format";
 import { Badge, Button, DemoBadge, EmptyState, ErrorState, PageHeader, ProgressBar, Section, Skeleton, cn } from "@/components/ui";
 import { NewSubmissionModal } from "@/components/NewSubmissionModal";
+import { BatchImportModal } from "@/components/BatchImportModal";
 import { Select } from "@/components/Select";
 
 type SortKey = "name" | "lastAudited" | "attention";
@@ -22,6 +23,7 @@ function SubmissionsInner() {
   const [status, setStatus] = useState("ALL");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "lastAudited", dir: -1 });
   const [modal, setModal] = useState(false);
+  const [batchOpen, setBatchOpen] = useState(false);
 
   useEffect(() => {
     if (params.get("new") === "1") setModal(true);
@@ -88,6 +90,9 @@ function SubmissionsInner() {
             >
               <Download className="h-4 w-4 text-muted" /> Export CSV
             </a>
+            <Button onClick={() => setBatchOpen(true)}>
+              <Layers className="h-4 w-4 text-muted" /> Batch import
+            </Button>
             <Button variant="primary" onClick={() => setModal(true)}>
               <Plus className="h-4 w-4" /> Add repository
             </Button>
@@ -236,6 +241,7 @@ function SubmissionsInner() {
         )}
       </div>
       <NewSubmissionModal open={modal} onClose={() => setModal(false)} />
+      <BatchImportModal open={batchOpen} onClose={() => setBatchOpen(false)} onImported={load} />
     </div>
   );
 }

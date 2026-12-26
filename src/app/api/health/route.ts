@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getDatabase } from "@/lib/db";
 import { getStorageStatus } from "@/lib/db-config";
 import { getNebiusConfig } from "@/lib/nebius-nemotron";
+import { isAuthEnabled } from "@/lib/auth";
+import { isRedisRateLimitConfigured } from "@/lib/rate-limit-redis";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +28,9 @@ export async function GET() {
       storage,
       aiConfigured: ai.isConfigured,
       aiModel: ai.model,
+      aiProvider: ai.provider,
+      authEnabled: isAuthEnabled(),
+      redisRateLimitConfigured: isRedisRateLimitConfigured(),
       githubTokenConfigured: Boolean(process.env.GITHUB_TOKEN && !process.env.GITHUB_TOKEN.startsWith("your_")),
       timestamp: new Date().toISOString(),
     });

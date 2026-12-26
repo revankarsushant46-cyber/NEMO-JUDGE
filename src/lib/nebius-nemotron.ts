@@ -11,7 +11,7 @@ export const PROMPT_VERSION = "audit-v2.0";
 export const DEFAULT_BASE_URL = "https://api.tokenfactory.nebius.com/v1";
 export const DEFAULT_NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1";
 export const DEFAULT_MODEL = "nvidia/Nemotron-3-Ultra-550b-a55b";
-export const DEFAULT_NVIDIA_MODEL = "nvidia/nemotron-3-ultra-550b-a55b";
+export const DEFAULT_NVIDIA_MODEL = "nvidia/nemotron-3.5-super-vl-120b-a12b";
 
 export const AI_LIMITS = {
   maxCalls: 2,

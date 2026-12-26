@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ExternalLink, FlaskConical, FolderGit2, Gavel, LayoutDashboard, ListChecks, Menu, Scale, Search, Settings, X } from "lucide-react";
+import { ExternalLink, FlaskConical, FolderGit2, Gavel, LayoutDashboard, ListChecks, Menu, Scale, Search, Settings, Trophy, X } from "lucide-react";
 import { cn } from "./ui";
 import { CommandPalette } from "./CommandPalette";
 
@@ -14,6 +14,7 @@ const NAV_GROUPS = [
       { name: "Overview", href: "/overview", icon: LayoutDashboard },
       { name: "Submissions", href: "/submissions", icon: FolderGit2 },
       { name: "Evaluation Workbench", href: "/evaluation", icon: Gavel },
+      { name: "Leaderboard", href: "/leaderboard", icon: Trophy },
       { name: "Reproducibility Lab", href: "/reproducibility", icon: FlaskConical },
     ],
   },
@@ -191,7 +192,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {open && (
-        <div className="animate-fade fixed inset-0 top-14 z-30 flex flex-col justify-between bg-page/95 py-4 backdrop-blur-xl lg:hidden">
+        <div className="animate-fade fixed inset-0 top-14 z-50 flex flex-col justify-between overflow-y-auto border-t border-line bg-[#070907] py-4 shadow-2xl lg:hidden">
           <NavList onNavigate={() => setOpen(false)} />
           <Workspace />
         </div>
