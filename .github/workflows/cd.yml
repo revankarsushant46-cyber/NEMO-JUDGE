@@ -1,0 +1,56 @@
+name: CD (Vercel)
+
+# Runs after pushing to main or manually via Actions -> Run workflow.
+# Safely skips deployment until VERCEL_TOKEN, VERCEL_ORG_ID and VERCEL_PROJECT_ID
+# are added under Repository Settings -> Secrets and variables -> Actions.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to Vercel Production
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - name: Check Vercel secrets configured
+        id: check
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping CD: add VERCEL_TOKEN, VERCEL_ORG_ID, and VERCEL_PROJECT_ID secrets to enable GitHub-driven deploys."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.check.outputs.configured == 'true'
+        uses: actions/checkout@v4
+
+      - name: Install Vercel CLI
+        if: steps.check.outputs.configured == 'true'
+        run: npm install -g vercel@latest
+
+      - name: Pull Vercel production environment
+        if: steps.check.outputs.configured == 'true'
+        run: vercel pull --yes --environment=production
+
+      - name: Build prebuilt bundle
+        if: steps.check.outputs.configured == 'true'
+        run: vercel build --prod
+
+      - name: Deploy prebuilt output to production
+        if: steps.check.outputs.configured == 'true'
+        run: vercel deploy --prebuilt --prod --yes

@@ -15,7 +15,11 @@
     "start": "next start",
     "lint": "next lint",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:seed:dev": "node scripts/seed-dev.mjs",
+    "db:reset:dev": "node scripts/seed-dev.mjs --reset",
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down"
   },
   "dependencies": {
     "clsx": "^2.1.1",

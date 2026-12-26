@@ -24,6 +24,7 @@ Thumbs.db
 
 # Local JSON data store
 data/
+data-dev/
 
 # Handoff archive
 nemo-judge.zip

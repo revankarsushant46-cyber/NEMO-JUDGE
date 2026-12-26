@@ -18,8 +18,11 @@ describe("CSV export & health endpoints", () => {
     const data = await res.json();
     expect(data).toMatchObject({ ok: true, service: "nemo-judge", status: "healthy" });
     expect(typeof data.uptimeSeconds).toBe("number");
+    expect(data.storage).toBeDefined();
+    expect(["postgres", "json-file"]).toContain(data.storage.mode);
     expect(data.apiKey).toBeUndefined();
     expect(data.NEBIUS_API_KEY).toBeUndefined();
     expect(data.GITHUB_TOKEN).toBeUndefined();
+    expect(data.DATABASE_URL).toBeUndefined();
   });
 });

@@ -46,3 +46,32 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: "1"
         run: pnpm run build
+
+  db-schema:
+    name: Validate PostgreSQL Schema
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: nemo
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: nemo_judge_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nemo -d nemo_judge_ci"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Apply db/schema.sql against PostgreSQL 16
+        env:
+          PGPASSWORD: ci_password
+        run: |
+          psql -h 127.0.0.1 -U nemo -d nemo_judge_ci -v ON_ERROR_STOP=1 -f db/schema.sql
+          psql -h 127.0.0.1 -U nemo -d nemo_judge_ci -c "\dt"

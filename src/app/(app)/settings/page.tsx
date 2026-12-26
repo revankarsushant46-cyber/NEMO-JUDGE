@@ -11,6 +11,7 @@ type Health = {
   uptimeSeconds: number;
   submissionsCount: number;
   realSubmissionsCount: number;
+  storage?: { mode: "postgres" | "json-file"; configuredUrl: boolean; dataDir: string; ephemeralWarning: boolean };
   aiConfigured: boolean;
   githubTokenConfigured: boolean;
 };
@@ -158,6 +159,16 @@ export default function SettingsPage() {
                     <Row label="Submissions">
                       {health.realSubmissionsCount} real · {health.submissionsCount} total (including demo)
                     </Row>
+                    {health.storage && (
+                      <Row label="Storage">
+                        <Badge tone={health.storage.mode === "postgres" ? "ok" : health.storage.ephemeralWarning ? "warn" : "neutral"}>
+                          {health.storage.mode === "postgres" ? "PostgreSQL (persistent)" : `JSON file (${health.storage.dataDir})`}
+                        </Badge>
+                        {health.storage.ephemeralWarning && (
+                          <span className="ml-2 text-2xs text-warn">Ephemeral on serverless — set DATABASE_URL (Neon Postgres).</span>
+                        )}
+                      </Row>
+                    )}
                   </>
                 )}
                 <Row label="Healthcheck">
