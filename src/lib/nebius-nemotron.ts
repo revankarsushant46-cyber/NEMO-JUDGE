@@ -11,6 +11,7 @@ export const PROMPT_VERSION = "audit-v2.0";
 export const DEFAULT_BASE_URL = "https://api.tokenfactory.nebius.com/v1";
 export const DEFAULT_NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1";
 export const DEFAULT_MODEL = "nvidia/Nemotron-3-Ultra-550b-a55b";
+export const DEFAULT_NVIDIA_MODEL = "nvidia/nemotron-3-ultra-550b-a55b";
 
 export const AI_LIMITS = {
   maxCalls: 2,
@@ -62,7 +63,15 @@ export function getNebiusConfig(): NebiusConfig {
   const provider: AiProviderKind = useNebius ? "nebius-token-factory" : useNvidia ? "nvidia-build" : "none";
   const defaultBase = useNvidia ? DEFAULT_NVIDIA_BASE_URL : DEFAULT_BASE_URL;
   const baseUrl = (process.env.NEBIUS_BASE_URL?.trim() || process.env.NVIDIA_BASE_URL?.trim() || defaultBase).replace(/\/+$/, "");
-  const model = process.env.NEMOTRON_MODEL?.trim() || DEFAULT_MODEL;
+  const rawModel = process.env.NEMOTRON_MODEL?.trim();
+  // NVIDIA Build API uses lowercase model slugs (e.g. nvidia/nemotron-3-ultra-550b-a55b).
+  const model = useNvidia
+    ? rawModel
+      ? rawModel === DEFAULT_MODEL
+        ? DEFAULT_NVIDIA_MODEL
+        : rawModel
+      : DEFAULT_NVIDIA_MODEL
+    : rawModel || DEFAULT_MODEL;
 
   if (apiKey && !isSafeProviderUrl(baseUrl)) {
     return {
