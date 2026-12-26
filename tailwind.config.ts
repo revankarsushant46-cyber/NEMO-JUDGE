@@ -7,14 +7,14 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        page: "#070907",
-        surface: "#0F130F",
-        elevated: "#151B15",
-        subtle: "#192019",
-        ink: "#F2F5EE",
-        muted: "#9AA396",
-        faint: "#6A7366",
-        line: { DEFAULT: "#222921", strong: "#333D31" },
+        page: "#101211",
+        surface: "#181B19",
+        elevated: "#202521",
+        subtle: "#242A25",
+        ink: "#F0F3ED",
+        muted: "#AFB7AB",
+        faint: "#909B8D",
+        line: { DEFAULT: "#303730", strong: "#475247" },
         accent: { DEFAULT: "#C2F04A", hover: "#D6F97D", soft: "#1C270E", ink: "#C9F55B" },
         violet: { DEFAULT: "#A898E8", soft: "#1D1830" },
         ok: { DEFAULT: "#9CE05A", soft: "#172510" },
@@ -27,10 +27,10 @@ const config: Config = {
         mono: ["var(--font-mono)", "JetBrains Mono", "Menlo", "Consolas", "monospace"],
       },
       borderRadius: {
-        DEFAULT: "10px",
-        md: "12px",
-        lg: "16px",
-        xl: "20px",
+        DEFAULT: "8px",
+        md: "10px",
+        lg: "12px",
+        xl: "16px",
       },
       boxShadow: {
         card: "0 1px 0 rgba(255,255,255,0.04) inset, 0 12px 32px -16px rgba(0,0,0,0.75)",
@@ -40,7 +40,7 @@ const config: Config = {
         "glow-violet": "0 0 0 1px rgba(168,152,232,0.35), 0 12px 36px -10px rgba(168,152,232,0.25)",
       },
       fontSize: {
-        "2xs": ["11px", "16px"],
+        "2xs": ["12px", "17px"],
       },
       keyframes: {
         rise: { from: { opacity: "0", transform: "translateY(10px)" }, to: { opacity: "1", transform: "none" } },

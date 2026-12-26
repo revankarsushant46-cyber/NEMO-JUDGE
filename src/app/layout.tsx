@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
+const inter = localFont({ src: "./fonts/Inter.woff2", weight: "100 900", variable: "--font-inter", display: "swap" });
+const mono = localFont({ src: "./fonts/JetBrainsMono.woff2", weight: "100 800", variable: "--font-mono", display: "swap", preload: false });
 
 export const metadata: Metadata = {
   title: "NEMO-JUDGE — Every submission. Thoroughly examined.",

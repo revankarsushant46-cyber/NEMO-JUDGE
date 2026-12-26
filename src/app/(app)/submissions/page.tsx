@@ -52,14 +52,7 @@ function SubmissionsInner() {
         const d = sort.dir;
         if (sort.key === "name") return a.name.localeCompare(b.name) * d;
         if (sort.key === "attention") return ((a.stats?.needsAttention ?? -1) - (b.stats?.needsAttention ?? -1)) * d;
-        const hasFilters = search.trim() !== "" || track !== "ALL" || status !== "ALL";
-  const clearFilters = () => {
-    setSearch("");
-    setTrack("ALL");
-    setStatus("ALL");
-  };
-
-  return ((a.lastAuditedAt ? Date.parse(a.lastAuditedAt) : 0) - (b.lastAuditedAt ? Date.parse(b.lastAuditedAt) : 0)) * d;
+        return ((a.lastAuditedAt ? Date.parse(a.lastAuditedAt) : 0) - (b.lastAuditedAt ? Date.parse(b.lastAuditedAt) : 0)) * d;
       });
   }, [subs, search, track, status, sort]);
 

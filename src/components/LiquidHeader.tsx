@@ -62,7 +62,7 @@ export function LiquidHeader() {
         }`}
       />
 
-      <div className="relative flex h-16 w-full items-center justify-between px-5 sm:px-8 lg:px-12">
+      <div className="relative mx-auto flex h-16 w-full max-w-[1680px] items-center justify-between px-5 sm:px-8 lg:px-12">
         <Link href="/" className="transition-transform duration-200 hover:scale-[1.02]">
           <Wordmark />
         </Link>
@@ -89,9 +89,9 @@ export function LiquidHeader() {
           </a>
           <Link
             href="/overview"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft/75 px-4 font-medium text-accent backdrop-blur-md transition-all hover:bg-accent hover:text-page hover:shadow-glow"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft/75 px-4 font-medium text-accent backdrop-blur-md transition-all hover:bg-accent hover:text-page "
           >
-            Open app <ArrowRight className="h-3.5 w-3.5" />
+            Open workspace
           </Link>
         </nav>
       </div>

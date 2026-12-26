@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Activity, AlertTriangle, ArrowRight, CheckCircle2, ClipboardCheck, FolderGit2, Gavel, Plus, Settings, Sparkles } from "lucide-react";
+import { Activity, AlertTriangle, ArrowRight, CheckCircle2, ClipboardCheck, FolderGit2, Gavel, Plus, Settings, FileSearch, GitCommitHorizontal } from "lucide-react";
 import { AuditTrailEntry, FindingStatus, ReproducibilityJob, Submission } from "@/types";
 import { AUDIT_STATUS_META, fetchJson, formatDateTime, formatRelative, REPRO_META, shortSha, STATUS_META } from "@/lib/format";
 import { Badge, DemoBadge, EmptyState, ErrorState, LinkButton, PageHeader, Section, Skeleton } from "@/components/ui";
-import { RadialGauge } from "@/components/Charts";
+
 
 export default function OverviewPage() {
   const [subs, setSubs] = useState<Submission[] | null>(null);
@@ -36,8 +36,8 @@ export default function OverviewPage() {
 
   const real = subs?.filter((s) => !s.isDemo) || [];
   const auditedCount = real.filter((s) => s.auditStatus === "AUDIT_COMPLETE").length;
-  const attention = (subs || []).filter((s) => (s.stats?.needsAttention ?? 0) > 0 || s.auditStatus === "AUDIT_FAILED");
-  const pendingReviews = (subs || []).flatMap((s) =>
+  const attention = real.filter((s) => (s.stats?.needsAttention ?? 0) > 0 || s.auditStatus === "AUDIT_FAILED");
+  const pendingReviews = real.flatMap((s) =>
     s.latestFindings.filter((f) => f.requiresHumanReview && f.humanReviewStatus === "PENDING").map((f) => ({ s, f }))
   );
   const nameOf = (id: string) => subs?.find((s) => s.id === id)?.name || id;
@@ -45,19 +45,14 @@ export default function OverviewPage() {
   // Real findings across non-demo audited submissions only
   const realFindings = real.flatMap((s) => s.latestFindings).filter((f) => f.status !== "NOT_APPLICABLE");
   const verifiedCount = realFindings.filter((f) => f.status === "VERIFIED").length;
-  const verifiedPct = realFindings.length > 0 ? Math.round((verifiedCount / realFindings.length) * 100) : 0;
+
 
   return (
     <div className="pb-16">
       <PageHeader
         art="overview"
-        eyebrow={
-          <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-accent">
-            <Sparkles className="h-3.5 w-3.5" /> Workspace Overview
-          </span>
-        }
-        title="Command Center"
-        description="Track audited repositories, evidence verification rates, and pending judge decisions."
+        title="Overview"
+        description="Your repositories, verification results, and decisions in one place."
         actions={
           <>
             <LinkButton href="/evaluation">
@@ -73,134 +68,40 @@ export default function OverviewPage() {
       <div className="space-y-5 px-4 pt-6 sm:px-8">
         {error && <ErrorState message={`Could not load overview: ${error}`} onRetry={load} />}
 
-        {/* BENTO HERO ROW */}
-        <div className="grid animate-rise gap-4 lg:grid-cols-12">
-          {/* Verification pulse radial gauge card */}
-          <div className="bento-accent flex items-center justify-between gap-5 p-6 lg:col-span-5">
-            <div className="edge-beam" />
-            <div className="min-w-0">
-              <div className="label text-accent">Verification Pulse</div>
-              <div className="mt-2 text-[28px] font-semibold leading-tight tracking-[-0.025em] text-ink sm:text-[32px]">
-                {realFindings.length > 0 ? `${verifiedCount} of ${realFindings.length} verified` : "Ready to audit"}
+        {subs && real.length === 0 ? (
+          <section className="overview-start">
+            <div className="overview-start-copy">
+              <div className="overview-start-icon"><FolderGit2 size={23}/></div>
+              <h2>Start with a repository.</h2>
+              <p>Choose a public GitHub project and a requirement profile. NEMO-JUDGE will inspect the current commit and give you a report grounded in repository evidence.</p>
+              <div className="flex flex-wrap items-center gap-3 mt-5">
+                <LinkButton variant="primary" href="/submissions?new=1"><Plus className="h-4 w-4"/> Add repository</LinkButton>
+                {subs.some(s=>s.isDemo) && <LinkButton href={`/submissions/${subs.find(s=>s.isDemo)!.id}`}>Explore sample report</LinkButton>}
               </div>
-              <p className="mt-1 text-[13px] text-muted">
-                {realFindings.length > 0
-                  ? "Real findings across non-demo audited repositories."
-                  : "Add a public GitHub repo to calculate live verification rates."}
-              </p>
-              <Link
-                href="/submissions?new=1"
-                className="mt-4 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-accent hover:underline"
-              >
-                {real.length === 0 ? "Run your first audit" : "Audit another repo"} <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
             </div>
-            <RadialGauge
-              value={realFindings.length > 0 ? verifiedCount : 0}
-              max={Math.max(1, realFindings.length)}
-              size={104}
-              stroke={9}
-              tone={realFindings.length === 0 ? "neutral" : verifiedPct >= 70 ? "accent" : verifiedPct >= 40 ? "warn" : "bad"}
-              label={realFindings.length > 0 ? `${verifiedPct}%` : "—"}
-              sublabel={realFindings.length > 0 ? "verified" : "no data"}
-            />
-          </div>
-
-          {/* 4 Metric Bento Tiles */}
-          <div className="grid grid-cols-2 gap-4 lg:col-span-7">
+            <div className="overview-start-steps">
+              <div><GitCommitHorizontal size={19}/><span><strong>Pin a commit</strong><small>Review a reproducible snapshot</small></span></div>
+              <div><FileSearch size={19}/><span><strong>Inspect evidence</strong><small>Trace findings to their source</small></span></div>
+              <div><Gavel size={19}/><span><strong>Review decisions</strong><small>Human judgment stays in control</small></span></div>
+            </div>
+          </section>
+        ) : (
+          <div className="overview-summary" aria-label="Live workspace statistics">
             {[
-              {
-                label: "Repositories",
-                value: subs ? real.length : null,
-                hint: subs && subs.length !== real.length ? `+${subs.length - real.length} demo` : "real repos",
-                Icon: FolderGit2,
-                iconCls: "border-line-strong bg-elevated text-ink",
-                valCls: "text-ink",
-              },
-              {
-                label: "Audited",
-                value: subs ? auditedCount : null,
-                hint: "commit-pinned",
-                Icon: CheckCircle2,
-                iconCls: "border-ok/25 bg-ok-soft text-ok",
-                valCls: "text-ok",
-              },
-              {
-                label: "Need attention",
-                value: subs ? attention.length : null,
-                hint: "open issues",
-                Icon: AlertTriangle,
-                iconCls: attention.length > 0 ? "border-bad/25 bg-bad-soft text-bad" : "border-line-strong bg-elevated text-faint",
-                valCls: attention.length > 0 ? "text-bad" : "text-ink",
-              },
-              {
-                label: "Pending reviews",
-                value: subs ? pendingReviews.length : null,
-                hint: "awaiting judge",
-                Icon: ClipboardCheck,
-                iconCls: pendingReviews.length > 0 ? "border-warn/25 bg-warn-soft text-warn" : "border-line-strong bg-elevated text-faint",
-                valCls: pendingReviews.length > 0 ? "text-warn" : "text-ink",
-              },
-            ].map((m) => (
-              <div key={m.label} className="bento-card flex flex-col justify-between p-5">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="label">{m.label}</div>
-                  <div className={`flex h-8 w-8 items-center justify-center rounded-lg border ${m.iconCls}`}>
-                    <m.Icon className="h-4 w-4" aria-hidden />
-                  </div>
-                </div>
-                <div className="mt-3 flex items-baseline gap-2.5">
-                  <span className={`mono text-[34px] font-semibold leading-none tabular-nums sm:text-[38px] ${m.valCls}`}>
-                    {m.value === null ? <Skeleton className="h-9 w-14" /> : m.value}
-                  </span>
-                  <span className="text-2xs text-faint">{m.hint}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Quick start bento strip when no real repos yet */}
-        {subs && real.length === 0 && (
-          <div className="grid gap-4 md:grid-cols-3">
-            <Link href="/submissions?new=1" className="bento-accent group p-5">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-accent/30 bg-accent-soft font-mono text-[12px] font-semibold text-accent">
-                  01
-                </span>
-                <ArrowRight className="h-4 w-4 text-faint transition-transform group-hover:translate-x-1 group-hover:text-accent" />
-              </div>
-              <div className="mt-3 text-[15px] font-semibold text-ink">Add a GitHub repository</div>
-              <p className="mt-1 text-[13px] text-muted">Paste any public repo URL and choose Hackathon 2026 or OSS readiness.</p>
-            </Link>
-            <Link href="/settings" className="bento-violet group p-5">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-violet/30 bg-violet-soft font-mono text-[12px] font-semibold text-violet">
-                  02
-                </span>
-                <Settings className="h-4 w-4 text-faint transition-transform group-hover:rotate-45 group-hover:text-violet" />
-              </div>
-              <div className="mt-3 text-[15px] font-semibold text-ink">Check Nemotron connection</div>
-              <p className="mt-1 text-[13px] text-muted">Deterministic checks work without keys. Test AI connectivity in Settings anytime.</p>
-            </Link>
-            <Link href="/evaluation" className="bento-card group p-5 hover:border-ok/40">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-ok/25 bg-ok-soft font-mono text-[12px] font-semibold text-ok">
-                  03
-                </span>
-                <Gavel className="h-4 w-4 text-faint transition-transform group-hover:scale-110 group-hover:text-ok" />
-              </div>
-              <div className="mt-3 text-[15px] font-semibold text-ink">Review &amp; score rubric</div>
-              <p className="mt-1 text-[13px] text-muted">Inspect file-and-line citations, accept or reject findings, and log final scores.</p>
-            </Link>
+              {label:"Repositories",value:subs?real.length:null,detail:"Registered",Icon:FolderGit2},
+              {label:"Audited",value:subs?auditedCount:null,detail:"Commit-pinned",Icon:CheckCircle2},
+              {label:"Evidence verified",value:subs?`${verifiedCount}/${realFindings.length}`:null,detail:"Across real audits",Icon:FileSearch},
+              {label:"Need attention",value:subs?attention.length:null,detail:"Repositories",Icon:AlertTriangle},
+              {label:"Pending review",value:subs?pendingReviews.length:null,detail:"Findings",Icon:ClipboardCheck},
+            ].map(({label,value,detail,Icon})=><div className="overview-stat" key={label}><div><Icon size={15}/><span>{label}</span></div><strong>{value===null?<Skeleton className="h-8 w-14"/>:value}</strong><small>{detail}</small></div>)}
           </div>
         )}
 
-        <EvidenceBreakdown subs={subs} />
+        {realFindings.length > 0 && <EvidenceBreakdown subs={subs} />}
 
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
           <div className="min-w-0 space-y-4">
-            <Section title="Recent submissions" actions={<Link href="/submissions" className="text-2xs font-medium text-accent hover:underline">View all →</Link>}>
+            <Section title="Recent repositories" actions={<Link href="/submissions" className="text-[13px] font-medium text-accent hover:underline">View all</Link>}>
               {!subs ? (
                 <div className="space-y-2 p-4">
                   <Skeleton className="h-10" />
@@ -210,7 +111,7 @@ export default function OverviewPage() {
                 <EmptyState icon={FolderGit2} title="No submissions yet" description="Add a public repository to run the first audit." action={<LinkButton href="/submissions?new=1" variant="primary">Add repository</LinkButton>} />
               ) : (
                 <ul className="divide-y divide-line">
-                  {subs.slice(0, 6).map((s) => (
+                  {[...subs.filter(s=>!s.isDemo),...subs.filter(s=>s.isDemo)].slice(0, 6).map((s) => (
                     <li key={s.id}>
                       <Link href={`/submissions/${s.id}`} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-elevated/65">
                         <div className="min-w-0 flex-1">
@@ -286,7 +187,7 @@ export default function OverviewPage() {
                 </ol>
               )}
             </Section>
-            <Section title="Reproducibility jobs" actions={<Link href="/reproducibility" className="text-2xs font-medium text-accent hover:underline">Open lab →</Link>}>
+            <Section title="Reproducibility jobs" actions={<Link href="/reproducibility" className="text-[13px] font-medium text-accent hover:underline">Open lab</Link>}>
               {jobs.length === 0 ? (
                 <p className="px-4 py-6 text-center text-[13px] text-muted">No execution plans yet. They are created when a repository is audited.</p>
               ) : (

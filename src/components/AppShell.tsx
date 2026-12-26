@@ -36,7 +36,7 @@ export function Wordmark({ className }: { className?: string }) {
         alt="NEMO-JUDGE"
         width={28}
         height={28}
-        className="h-7 w-7 shrink-0 object-contain drop-shadow-[0_0_10px_rgba(194,240,74,0.28)]"
+        className="h-7 w-7 shrink-0 object-contain "
       />
       <span className="font-mono text-[13.5px] font-semibold tracking-[0.06em] text-ink">NEMO-JUDGE</span>
     </span>
@@ -49,7 +49,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
     <nav className="flex flex-col gap-5 px-2.5" aria-label="Main">
       {NAV_GROUPS.map((group) => (
         <div key={group.label}>
-          <div className="mb-1.5 px-2.5 text-[10.5px] font-medium uppercase tracking-[0.11em] text-faint">{group.label}</div>
+          <div className="mb-1.5 px-2.5 text-[11px] font-medium uppercase tracking-[0.11em] text-faint">{group.label}</div>
           <div className="flex flex-col gap-1">
             {group.items.map((item) => {
               const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -61,9 +61,9 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
                   onClick={onNavigate}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "group flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13px] transition-all duration-150",
+                    "group flex h-10 items-center gap-2.5 rounded-lg px-2.5 text-[13px] transition-all duration-150",
                     active
-                      ? "bg-accent-soft font-medium text-ink shadow-[inset_2px_0_0_#C2F04A,0_0_0_1px_rgba(194,240,74,0.18)]"
+                      ? "bg-accent-soft font-medium text-ink ring-1 ring-accent/20"
                       : "text-muted hover:bg-elevated/80 hover:text-ink"
                   )}
                 >
@@ -86,8 +86,8 @@ function Workspace() {
         <div className="flex items-center justify-between gap-2">
           <div className="label">Workspace</div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/25 bg-accent-soft px-2 py-0.5 text-[10px] font-medium text-accent">
-            <span className="h-1.5 w-1.5 animate-pulseDot rounded-full bg-accent" aria-hidden />
-            Live
+            <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden />
+            Local
           </span>
         </div>
         <div className="mt-1 text-[12.5px] font-medium text-ink">Local workspace</div>
@@ -142,7 +142,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         Skip to content
       </a>
 
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col justify-between border-r border-line bg-surface/70 backdrop-blur-xl lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-[232px] shrink-0 flex-col justify-between border-r border-line bg-surface lg:flex">
         <div>
           <Link href="/" className="flex h-16 items-center border-b border-line px-4 transition-opacity hover:opacity-90">
             <Wordmark />
@@ -156,7 +156,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span className="inline-flex items-center gap-2">
                 <Search className="h-3.5 w-3.5" /> Quick jump…
               </span>
-              <kbd className="pill-kbd">⌘K</kbd>
+              <kbd className="pill-kbd">Ctrl K</kbd>
             </button>
           </div>
           <div className="py-4">

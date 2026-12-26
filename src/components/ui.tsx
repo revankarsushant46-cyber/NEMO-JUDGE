@@ -16,12 +16,12 @@ type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 const buttonBase =
   "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50";
 const buttonVariants: Record<ButtonVariant, string> = {
-  primary: "border border-accent bg-accent text-page hover:border-accent-hover hover:bg-accent-hover hover:shadow-[0_0_20px_-4px_rgba(194,240,74,0.45)]",
+  primary: "border border-accent bg-accent text-page hover:border-accent-hover hover:bg-accent-hover",
   secondary: "border border-line bg-surface text-ink hover:border-line-strong hover:bg-subtle",
   ghost: "border border-transparent text-muted hover:bg-subtle hover:text-ink",
   danger: "border border-line bg-surface text-bad hover:border-bad/40 hover:bg-bad-soft",
 };
-const buttonSizes = { sm: "h-8 px-2.5 text-[13px]", md: "h-9 px-3.5 text-sm" };
+const buttonSizes = { sm: "h-9 px-3 text-[13px]", md: "h-10 px-4 text-sm" };
 
 export function Button({
   variant = "secondary",
@@ -162,14 +162,14 @@ export function PageHeader({
   art?: HeaderArtVariant;
 }) {
   return (
-    <div className="relative overflow-hidden border-b border-line bg-surface/40 px-4 py-8 backdrop-blur-md sm:flex sm:items-end sm:justify-between sm:gap-6 sm:px-8 sm:py-10">
+    <div className="workspace-page-header relative overflow-hidden border-b border-line px-4 py-6 sm:flex sm:items-center sm:justify-between sm:gap-6 sm:px-8 sm:py-7">
       {art && <PageHeaderArt variant={art} />}
       <div className="relative z-10 min-w-0 flex-1">
         {eyebrow && <div className="mb-2 text-[12.5px] font-medium text-muted">{eyebrow}</div>}
-        <h1 className="text-[34px] font-semibold leading-[1.06] tracking-[-0.03em] text-ink sm:text-[46px] lg:text-[52px]">
+        <h1 className="text-[30px] font-semibold leading-[1.12] tracking-[-0.03em] text-ink sm:text-[36px]">
           {title}
         </h1>
-        {description && <p className="mt-2.5 max-w-2xl text-[14.5px] leading-relaxed text-muted sm:text-[15.5px]">{description}</p>}
+        {description && <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-muted">{description}</p>}
       </div>
       {actions && <div className="relative z-10 mt-4 flex shrink-0 flex-wrap items-center gap-2.5 sm:mt-0">{actions}</div>}
     </div>
@@ -193,7 +193,7 @@ export function Section({
     <section className={cn("card card-highlight", className)}>
       {title && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
-          <h2 className="text-[13px] font-semibold tracking-[-0.005em] text-ink">{title}</h2>
+          <h2 className="text-[15px] font-semibold tracking-[-0.005em] text-ink">{title}</h2>
           {actions}
         </div>
       )}
@@ -204,8 +204,8 @@ export function Section({
 
 export function EmptyState({ icon: Icon, title, description, action }: { icon?: React.ComponentType<{ className?: string }>; title: string; description?: string; action?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center px-6 py-10 text-center">
-      {Icon && <Icon className="mb-3 h-6 w-6 text-faint" />}
+    <div className="flex flex-col items-center px-6 py-12 text-center">
+      {Icon && <Icon className="mb-3 h-8 w-8 text-faint" />}
       <p className="text-sm font-medium text-ink">{title}</p>
       {description && <p className="mt-1 max-w-sm text-[13px] text-muted">{description}</p>}
       {action && <div className="mt-4">{action}</div>}

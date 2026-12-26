@@ -116,6 +116,7 @@ export function LandingPreview() {
                 key={t.id}
                 type="button"
                 onClick={() => setMode(t.id)}
+                aria-pressed={mode===t.id}
                 className={cn(
                   "rounded-md px-2.5 py-1 font-medium transition-all",
                   mode === t.id ? "bg-accent text-page shadow-sm" : "text-muted hover:text-ink"
@@ -125,8 +126,8 @@ export function LandingPreview() {
               </button>
             ))}
           </div>
-          <span className="hidden rounded-md border border-warn/25 bg-warn-soft px-2 py-0.5 text-2xs font-medium text-warn md:inline">
-            Interactive preview · demo data
+          <span className="rounded-md border border-warn/25 bg-warn-soft px-2 py-0.5 text-2xs font-medium text-warn">
+            Illustrative demo
           </span>
         </div>
       </div>
@@ -147,6 +148,7 @@ export function LandingPreview() {
                   key={f.id}
                   type="button"
                   onClick={() => setFilter(f.id)}
+                  aria-pressed={filter===f.id}
                   className={cn(
                     "rounded-full border px-2.5 py-0.5 font-medium transition-colors",
                     filter === f.id
@@ -187,6 +189,9 @@ export function LandingPreview() {
                     <Fragment key={r.id}>
                       <tr
                         onClick={() => setExpanded(isOpen ? "" : r.id)}
+                        tabIndex={0}
+                        aria-expanded={isOpen}
+                        onKeyDown={(e)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setExpanded(isOpen?"":r.id);}}}
                         className={cn(
                           "cursor-pointer transition-colors",
                           isOpen ? "bg-subtle/60" : "hover:bg-subtle/35"

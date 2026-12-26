@@ -42,7 +42,7 @@ export function Select<T extends string = string>({
   const menuRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [activeIdx, setActiveIdx] = useState(0);
-  const [pos, setPos] = useState<{ top: number; left: number; width: number; flip: boolean } | null>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; width: number; maxHeight: number; flip: boolean } | null>(null);
 
   const selected = options.find((o) => o.value === value);
 
@@ -52,11 +52,13 @@ export function Select<T extends string = string>({
     const rect = el.getBoundingClientRect();
     const estHeight = Math.min(300, options.length * 42 + 16);
     const spaceBelow = window.innerHeight - rect.bottom;
-    const flip = spaceBelow < estHeight && rect.top > estHeight;
+    const flip = spaceBelow < estHeight && rect.top > spaceBelow;
+    const width = Math.min(Math.max(rect.width, 190), window.innerWidth - 16);
+    const maxHeight = Math.max(64, Math.min(300, (flip ? rect.top : spaceBelow) - 14));
     setPos({
       top: flip ? rect.top - 6 : rect.bottom + 6,
-      left: Math.max(8, Math.min(rect.left, window.innerWidth - Math.max(rect.width, 190) - 8)),
-      width: Math.max(rect.width, 190),
+      left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
+      width, maxHeight,
       flip,
     });
   };
@@ -87,6 +89,8 @@ export function Select<T extends string = string>({
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
         setActiveIdx((i) => (options.length ? (i - 1 + options.length) % options.length : 0));
+      } else if (e.key === "Tab") {
+        setOpen(false);
       } else if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         const opt = options[activeIdx];
@@ -122,6 +126,7 @@ export function Select<T extends string = string>({
         aria-expanded={open}
         aria-controls={open ? listboxId : undefined}
         onClick={() => setOpen((v) => !v)}
+        onKeyDown={(e)=>{if(!open&&(e.key==="ArrowDown"||e.key==="ArrowUp")){e.preventDefault();setOpen(true);}}}
         className={cn(
           "group inline-flex w-full items-center justify-between gap-2 rounded-lg border border-line bg-gradient-to-b from-elevated/90 to-page/90 px-3 text-left text-ink shadow-[0_1px_0_rgba(255,255,255,0.04)_inset] backdrop-blur-md transition-all duration-150",
           "hover:border-accent/40 hover:from-accent/[0.08] hover:to-page/90",
@@ -154,10 +159,10 @@ export function Select<T extends string = string>({
               position: "fixed",
               top: pos.top,
               left: pos.left,
-              width: pos.width,
+              width: pos.width, maxHeight: pos.maxHeight,
               transform: pos.flip ? "translateY(-100%)" : undefined,
             }}
-            className="z-[90] max-h-[300px] animate-scaleIn overflow-y-auto rounded-xl border border-line-strong/90 bg-[#0D110D]/95 p-1.5 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.88),0_0_0_1px_rgba(194,240,74,0.08)] backdrop-blur-xl"
+            className="z-[90] animate-fade overflow-y-auto rounded-lg border border-line-strong bg-surface p-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,.8)]"
           >
             <div className="flex flex-col gap-1">
               {options.map((opt, idx) => {
@@ -178,10 +183,10 @@ export function Select<T extends string = string>({
                     className={cn(
                       "flex w-full items-center justify-between gap-2.5 rounded-lg border px-3 py-2 text-left text-[13px] transition-all duration-150",
                       isSelected
-                        ? "border-accent/50 bg-gradient-to-r from-[#243612] via-[#1C2A0E] to-[#1A260D] font-medium text-accent shadow-[0_0_14px_-6px_rgba(194,240,74,0.45)]"
+                        ? "border-accent/30 bg-accent-soft font-medium text-accent"
                         : isFocused
-                          ? "border-accent/30 bg-gradient-to-r from-accent/[0.15] via-accent/[0.08] to-white/[0.03] text-ink"
-                          : "border-white/[0.04] bg-gradient-to-br from-white/[0.045] to-white/[0.012] text-ink/90 hover:border-accent/30 hover:from-accent/[0.15] hover:via-accent/[0.08] hover:to-white/[0.03]"
+                          ? "border-line-strong bg-elevated text-ink"
+                          : "border-transparent text-ink hover:bg-elevated"
                     )}
                   >
                     <span className="truncate">{opt.label}</span>
