@@ -7,6 +7,13 @@ import { computeWeightedScore } from "./scoring";
 /** Escapes characters that would break a Markdown table cell. */
 const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
 
+/** Neutralizes CSV formula injection (=, +, -, @, tab, CR) and quotes cells safely. */
+export function csvCell(value: unknown): string {
+  const raw = value === null || value === undefined ? "" : String(value);
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
 export function buildMarkdownReport(sub: Submission, profile: RequirementProfile, rubric: Rubric, trail: AuditTrailEntry[]): string {
   const run = sub.auditRuns[0];
   const ai = run?.ai;

@@ -7,6 +7,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "sw
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://127.0.0.1:3000"),
   title: "NEMO-JUDGE — Every submission. Thoroughly examined.",
   description:
     "Verify hackathon requirements, trace technical claims to repository evidence, and give judges a clearer path from repository to evaluation.",

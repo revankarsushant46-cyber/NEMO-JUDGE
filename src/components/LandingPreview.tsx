@@ -35,7 +35,7 @@ const PREVIEW_ROWS = [
     tone: "ok" as const,
     Icon: CheckCircle2,
     method: "Deterministic",
-    snippet: `MODEL = os.environ.get("NEMOTRON_MODEL", "nvidia/Nemotron-3_5-Lightning")\nclient = OpenAI(base_url="https://api.tokenfactory.nebius.com/v1")`,
+    snippet: `MODEL = os.environ.get("NEMOTRON_MODEL", "nvidia/Nemotron-3-Ultra-550b-a55b")\nclient = OpenAI(base_url="https://api.tokenfactory.nebius.com/v1")`,
     note: "Static code reference confirms configured model ID; runtime use stays for judges to confirm.",
   },
   {

@@ -89,6 +89,7 @@ describe("README analysis", () => {
 
 describe("NVIDIA model pattern", () => {
   it("matches Nemotron identifiers but not container images", () => {
+    expect(NVIDIA_MODEL_PATTERN.test('model="nvidia/Nemotron-3-Ultra-550b-a55b"')).toBe(true);
     expect(NVIDIA_MODEL_PATTERN.test('model="nvidia/Nemotron-3_5-Lightning"')).toBe(true);
     expect(NVIDIA_MODEL_PATTERN.test("image: nvcr.io/nvidia/tritonserver:24.01")).toBe(false);
     expect(NVIDIA_MODEL_PATTERN.test("FROM nvidia/cuda:12.2")).toBe(false);

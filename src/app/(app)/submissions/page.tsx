@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowDown, ArrowUp, FolderGit2, Plus, Search, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Download, FolderGit2, Plus, Search, X } from "lucide-react";
 import { ALL_TRACKS, Submission, TRACK_LABELS } from "@/types";
 import { AUDIT_STATUS_META, fetchJson, formatDateTime, formatRelative, REVIEW_STATUS_META } from "@/lib/format";
 import { Badge, Button, DemoBadge, EmptyState, ErrorState, PageHeader, ProgressBar, Section, Skeleton, cn } from "@/components/ui";
@@ -80,9 +80,18 @@ function SubmissionsInner() {
         title="Submissions"
         description="Repositories registered for auditing. Each audit is pinned to the exact commit it analyzed."
         actions={
-          <Button variant="primary" onClick={() => setModal(true)}>
-            <Plus className="h-4 w-4" /> Add repository
-          </Button>
+          <>
+            <a
+              href="/api/submissions/export"
+              download
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3.5 text-sm font-medium text-ink transition-all hover:border-accent/40 hover:bg-subtle"
+            >
+              <Download className="h-4 w-4 text-muted" /> Export CSV
+            </a>
+            <Button variant="primary" onClick={() => setModal(true)}>
+              <Plus className="h-4 w-4" /> Add repository
+            </Button>
+          </>
         }
       />
       <div className="space-y-4 px-4 pt-5 sm:px-8">

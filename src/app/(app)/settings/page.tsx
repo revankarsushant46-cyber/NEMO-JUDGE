@@ -1,9 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Bot, CheckCircle2, Github, Server, UserRound, XCircle } from "lucide-react";
+import { Activity, Bot, CheckCircle2, Github, Server, UserRound, XCircle } from "lucide-react";
 import { fetchJson } from "@/lib/format";
-import { Badge, Button, ErrorState, PageHeader, Section, Skeleton, useReviewerName, useToast } from "@/components/ui";
+import { Badge, Button, CopyButton, ErrorState, PageHeader, Section, Skeleton, useReviewerName, useToast } from "@/components/ui";
+
+type Health = {
+  ok: boolean;
+  status: string;
+  uptimeSeconds: number;
+  submissionsCount: number;
+  realSubmissionsCount: number;
+  aiConfigured: boolean;
+  githubTokenConfigured: boolean;
+};
 
 type Status = {
   ai: { configured: boolean; baseUrl: string; model: string; promptVersion: string; limits: Record<string, number> };
@@ -16,6 +26,7 @@ type TestResult = { connected: boolean; message?: string; latencyMs?: number; re
 export default function SettingsPage() {
   const toast = useToast();
   const [status, setStatus] = useState<Status | null>(null);
+  const [health, setHealth] = useState<Health | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
   const [test, setTest] = useState<TestResult | null>(null);
@@ -24,7 +35,12 @@ export default function SettingsPage() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      setStatus(await fetchJson<Status>("/api/ai/status"));
+      const [s, h] = await Promise.all([
+        fetchJson<Status>("/api/ai/status"),
+        fetchJson<Health>("/api/health").catch(() => null),
+      ]);
+      setStatus(s);
+      setHealth(h);
     } catch (err: any) {
       setError(err.message);
     }
@@ -126,6 +142,30 @@ export default function SettingsPage() {
                   <Yes ok={status.runner.runnerConfigured} yes="Configured" no="Not configured" />
                 </Row>
                 <Row label="Policy">{status.runner.reason}</Row>
+              </dl>
+            </Section>
+
+            <Section title={<span className="inline-flex items-center gap-1.5"><Activity className="h-4 w-4 text-faint" /> Deployment health</span>}>
+              <dl className="px-4 py-2">
+                <Row label="Status">
+                  <Yes ok={Boolean(health?.ok)} yes="Healthy" no="Degraded" />
+                </Row>
+                {health && (
+                  <>
+                    <Row label="Uptime">
+                      <span className="mono">{Math.floor(health.uptimeSeconds / 60)}m {health.uptimeSeconds % 60}s</span>
+                    </Row>
+                    <Row label="Submissions">
+                      {health.realSubmissionsCount} real · {health.submissionsCount} total (including demo)
+                    </Row>
+                  </>
+                )}
+                <Row label="Healthcheck">
+                  <span className="inline-flex items-center gap-2">
+                    <code className="mono rounded bg-subtle px-2 py-0.5 text-[12px]">/api/health</code>
+                    <CopyButton value="/api/health" label="Copy" />
+                  </span>
+                </Row>
               </dl>
             </Section>
 

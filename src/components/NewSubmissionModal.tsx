@@ -1,11 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CheckCircle2, GitBranch, Loader2, Lock, Scale, Zap } from "lucide-react";
 import { ALL_TRACKS, HackathonTrack, TRACK_LABELS } from "@/types";
 import { fetchJson } from "@/lib/format";
-import { Button, Modal, useToast } from "./ui";
+import { Badge, Button, Modal, useToast } from "./ui";
 import { Select } from "./Select";
+
+type RepoPreview = {
+  valid: true;
+  owner: string;
+  repo: string;
+  branch: string;
+  name: string;
+  description: string | null;
+  isPrivate: boolean;
+  license: { name: string; spdxId: string } | null;
+  duplicateId: string | null;
+};
 
 export function NewSubmissionModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const router = useRouter();
@@ -16,9 +29,54 @@ export function NewSubmissionModal({ open, onClose }: { open: boolean; onClose: 
   const [tagline, setTagline] = useState("");
   const [demoUrl, setDemoUrl] = useState("");
   const [videoUrl, setVideoUrl] = useState("");
+  const [autoAudit, setAutoAudit] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [existingId, setExistingId] = useState<string | null>(null);
+
+  // Debounced live GitHub preview state
+  const [preview, setPreview] = useState<RepoPreview | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const trimmed = repoUrl.trim();
+    if (!trimmed || !/github\.com/i.test(trimmed)) {
+      setPreview(null);
+      setPreviewError(null);
+      setPreviewLoading(false);
+      return;
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(async () => {
+      setPreviewLoading(true);
+      setPreviewError(null);
+      try {
+        const res = await fetch(`/api/github/preview?url=${encodeURIComponent(trimmed)}`, { signal: ctrl.signal });
+        const data = await res.json();
+        if (!res.ok) {
+          setPreview(null);
+          setPreviewError(data.error || "Could not inspect repository.");
+        } else {
+          setPreview(data);
+          setPreviewError(null);
+          if (data.duplicateId) setExistingId(data.duplicateId);
+        }
+      } catch (err: any) {
+        if (err?.name !== "AbortError") {
+          setPreview(null);
+          setPreviewError("Could not reach GitHub preview.");
+        }
+      } finally {
+        setPreviewLoading(false);
+      }
+    }, 550);
+    return () => {
+      clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, [repoUrl, open]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -30,9 +88,14 @@ export function NewSubmissionModal({ open, onClose }: { open: boolean; onClose: 
         method: "POST",
         body: JSON.stringify({ repoUrl, track, profileId, tagline, demoUrl, videoUrl }),
       });
-      toast(`Added ${submission.owner}/${submission.repo}. Run the audit to check it.`, "ok");
+      toast(
+        autoAudit
+          ? `Added ${submission.owner}/${submission.repo}. Starting audit…`
+          : `Added ${submission.owner}/${submission.repo}. Run the audit to check it.`,
+        "ok"
+      );
       onClose();
-      router.push(`/submissions/${submission.id}`);
+      router.push(autoAudit ? `/submissions/${submission.id}?autorun=1` : `/submissions/${submission.id}`);
     } catch (err: any) {
       setError(err.message);
       if (err.status === 409 && err.data?.submissionId) setExistingId(err.data.submissionId);
@@ -40,6 +103,8 @@ export function NewSubmissionModal({ open, onClose }: { open: boolean; onClose: 
       setSubmitting(false);
     }
   }
+
+  const canSubmit = Boolean(repoUrl.trim()) && !preview?.isPrivate && !preview?.duplicateId;
 
   return (
     <Modal
@@ -51,8 +116,9 @@ export function NewSubmissionModal({ open, onClose }: { open: boolean; onClose: 
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button variant="primary" type="submit" form="new-submission" loading={submitting} disabled={!repoUrl.trim()}>
-            Add repository
+          <Button variant="primary" type="submit" form="new-submission" loading={submitting} disabled={!canSubmit}>
+            {autoAudit && <Zap className="h-3.5 w-3.5" />}
+            {autoAudit ? "Add & run audit" : "Add repository"}
           </Button>
         </>
       }
@@ -67,11 +133,66 @@ export function NewSubmissionModal({ open, onClose }: { open: boolean; onClose: 
             className="input font-mono text-[13px]"
             placeholder="https://github.com/owner/repo"
             value={repoUrl}
-            onChange={(e) => setRepoUrl(e.target.value)}
+            onChange={(e) => {
+              setRepoUrl(e.target.value);
+              setError(null);
+              setExistingId(null);
+            }}
             autoFocus
             required
           />
-          <p className="mt-1 text-2xs text-muted">Metadata is read from the GitHub API. Private repositories are not supported yet.</p>
+          {previewLoading && (
+            <div className="mt-2 flex items-center gap-2 rounded-lg border border-line bg-page/60 px-3 py-2 text-[12px] text-muted">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" /> Inspecting repository on GitHub…
+            </div>
+          )}
+          {previewError && !previewLoading && (
+            <div className="mt-2 rounded-lg border border-warn/25 bg-warn-soft px-3 py-2 text-[12px] text-warn">{previewError}</div>
+          )}
+          {preview && !previewLoading && (
+            <div className="mt-2 animate-fade space-y-1.5 rounded-lg border border-accent/25 bg-accent-soft/40 p-3 text-[12.5px]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
+                  {preview.isPrivate ? <Lock className="h-3.5 w-3.5 text-bad" /> : <CheckCircle2 className="h-3.5 w-3.5 text-ok" />}
+                  {preview.owner}/{preview.repo}
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Badge tone="neutral">
+                    <GitBranch className="h-3 w-3" /> {preview.branch}
+                  </Badge>
+                  {preview.license ? (
+                    <Badge tone="ok">
+                      <Scale className="h-3 w-3" /> {preview.license.spdxId}
+                    </Badge>
+                  ) : (
+                    <Badge tone="warn">No licence</Badge>
+                  )}
+                </div>
+              </div>
+              {preview.description && <p className="line-clamp-2 text-[12px] text-muted">{preview.description}</p>}
+              {preview.isPrivate && (
+                <p className="text-[12px] text-bad">Private repository — make it public before auditing.</p>
+              )}
+              {preview.duplicateId && (
+                <p className="text-[12px] text-warn">
+                  Already registered.{" "}
+                  <button
+                    type="button"
+                    className="font-medium text-accent underline"
+                    onClick={() => {
+                      onClose();
+                      router.push(`/submissions/${preview.duplicateId}`);
+                    }}
+                  >
+                    Open submission →
+                  </button>
+                </p>
+              )}
+            </div>
+          )}
+          {!preview && !previewLoading && !previewError && (
+            <p className="mt-1 text-2xs text-muted">Paste any public GitHub URL for an instant live preview.</p>
+          )}
         </div>
         <div>
           <label htmlFor="profile" className="mb-1.5 block text-[13px] font-medium">
@@ -120,6 +241,23 @@ export function NewSubmissionModal({ open, onClose }: { open: boolean; onClose: 
             <input id="video" className="input" placeholder="https://…" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} />
           </div>
         </div>
+
+        <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-line bg-elevated/50 px-3.5 py-2.5 text-[13px] transition-colors hover:border-accent/30">
+          <span className="flex items-center gap-2 text-ink">
+            <Zap className="h-4 w-4 text-accent" />
+            <span>
+              <strong className="font-medium">Start audit immediately</strong>
+              <span className="ml-1.5 text-2xs text-muted">Runs deterministic checks &amp; Nemotron analysis right away</span>
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            checked={autoAudit}
+            onChange={(e) => setAutoAudit(e.target.checked)}
+            className="h-4 w-4 accent-[#C2F04A]"
+          />
+        </label>
+
         {error && (
           <div className="rounded-md border border-bad/25 bg-bad-soft px-3 py-2 text-[13px] text-bad" role="alert">
             {error}{" "}

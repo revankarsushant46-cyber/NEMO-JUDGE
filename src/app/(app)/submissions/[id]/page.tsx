@@ -2,7 +2,7 @@
 
 import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, Bot, Check, ChevronRight, Download, ExternalLink, FlaskConical, GitCommitHorizontal, History, Pencil, Play, RefreshCw, Trash2 } from "lucide-react";
 import {
   AuditFinding,
@@ -63,7 +63,9 @@ const severityOrder = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3, INFO: 4 } as co
 export default function SubmissionDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
+  const searchParams = useSearchParams();
   const toast = useToast();
+  const autoRunFired = useRef(false);
   const [data, setData] = useState<Detail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<TabId>("overview");
@@ -102,6 +104,16 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
       if (pollRef.current) clearInterval(pollRef.current);
     };
   }, [load]);
+
+  useEffect(() => {
+    if (!data || autoRunFired.current) return;
+    if (searchParams.get("autorun") !== "1") return;
+    if (data.submission.isDemo || data.submission.auditStatus === "IN_PROGRESS") return;
+    autoRunFired.current = true;
+    router.replace(`/submissions/${id}`, { scroll: false });
+    runAudit();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, searchParams, id]);
 
   async function runAudit() {
     setAuditing(true);

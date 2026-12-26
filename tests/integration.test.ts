@@ -154,7 +154,7 @@ describe("audit API", () => {
     const id = await createAgent();
     const { submission } = await (await audit.POST(req(`/api/submissions/${id}/audit`, {}), ctx(id))).json();
     const ai = submission.auditRuns[0].ai;
-    expect(ai).toMatchObject({ status: "COMPLETED", responseId: "chatcmpl-test-123", totalTokens: 1200, model: "nvidia/Nemotron-3_5-Lightning" });
+    expect(ai).toMatchObject({ status: "COMPLETED", responseId: "chatcmpl-test-123", totalTokens: 1200, model: "nvidia/Nemotron-3-Ultra-550b-a55b" });
     expect(submission.latestFindings.find((f: any) => f.verificationMethod === "AI_ASSISTED" && f.status === "VERIFIED")).toBeDefined();
     expect(submission.rubricAssessments.find((a: any) => a.criterionId === "RUB-01")).toMatchObject({ suggestedPoints: 7 });
     expect(submission.rubricAssessments[0].judgePoints).toBeUndefined();

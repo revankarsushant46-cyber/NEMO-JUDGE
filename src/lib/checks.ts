@@ -263,7 +263,7 @@ export function runDeterministicChecks(
           };
     },
 
-    "REQ-05": () => techCheck("NVIDIA open model", NVIDIA_MODEL_PATTERN, "an NVIDIA model identifier such as nvidia/Nemotron-3_5-Lightning"),
+    "REQ-05": () => techCheck("NVIDIA open model", NVIDIA_MODEL_PATTERN, "an NVIDIA model identifier such as nvidia/Nemotron-3-Ultra-550b-a55b"),
     "REQ-06": () => techCheck("Nebius", NEBIUS_PATTERN, "the Nebius Token Factory base URL https://api.tokenfactory.nebius.com/v1"),
 
     "REQ-07": () => urlCheck(submission.demoUrl, "demo", "Add the public URL of the deployed demo or test build to the submission."),
