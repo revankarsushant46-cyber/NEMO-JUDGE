@@ -62,7 +62,12 @@ export function getNebiusConfig(): NebiusConfig {
   const apiKey = useNebius ? nebiusKey : useNvidia ? nvidiaKey : undefined;
   const provider: AiProviderKind = useNebius ? "nebius-token-factory" : useNvidia ? "nvidia-build" : "none";
   const defaultBase = useNvidia ? DEFAULT_NVIDIA_BASE_URL : DEFAULT_BASE_URL;
-  const baseUrl = (process.env.NEBIUS_BASE_URL?.trim() || process.env.NVIDIA_BASE_URL?.trim() || defaultBase).replace(/\/+$/, "");
+  // Bind the URL to the selected credential. A copied .env.example contains a
+  // Nebius URL even when the user enables only NVIDIA; never send that key there.
+  const endpointOverride = useNvidia
+    ? process.env.NVIDIA_BASE_URL?.trim()
+    : process.env.NEBIUS_BASE_URL?.trim();
+  const baseUrl = (endpointOverride || defaultBase).replace(/\/+$/, "");
   const rawModel = process.env.NEMOTRON_MODEL?.trim();
   // NVIDIA Build API uses lowercase model slugs (e.g. nvidia/nemotron-3-ultra-550b-a55b).
   const model = useNvidia

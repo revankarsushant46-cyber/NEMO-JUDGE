@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { testNebiusConnection } from "@/lib/nebius-nemotron";
+import { getNebiusConfig, testNebiusConnection } from "@/lib/nebius-nemotron";
 import { checkGlobalDailyAiBudget, checkRateLimit, clientIp, rateLimitMessage } from "@/lib/rate-limit";
 import { verifyAdminToken, verifySameOrigin } from "@/lib/security";
 
@@ -14,6 +14,9 @@ export async function POST(req: NextRequest) {
 
   const wait = checkRateLimit("aiTest", clientIp(req));
   if (wait) return NextResponse.json({ connected: false, message: rateLimitMessage(wait) }, { status: 429, headers: { "Retry-After": String(wait) } });
+
+  // Without configured credentials this endpoint only reports configuration status.
+  if (!getNebiusConfig().isConfigured) return NextResponse.json(await testNebiusConnection());
 
   const budget = checkGlobalDailyAiBudget();
   if (!budget.allowed) {
