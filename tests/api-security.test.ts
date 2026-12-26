@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { redactSecrets, safeEqual, verifyAdminToken, verifySameOrigin } from "@/lib/security";
 import { _resetDailyBudgetForTest, checkGlobalDailyAiBudget, clientIp } from "@/lib/rate-limit";
@@ -13,6 +13,58 @@ describe("API key security & anti-bypass guards", () => {
     delete process.env.NVIDIA_BASE_URL;
     delete process.env.NEMO_ADMIN_TOKEN;
     delete process.env.NEMO_MAX_AI_CALLS_PER_DAY;
+    delete process.env.NEMOTRON_MODEL;
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("uses the NVIDIA endpoint even when a copied .env includes the Nebius default URL", () => {
+    process.env.NEBIUS_API_KEY = "your_nebius_api_key_here";
+    process.env.NEBIUS_BASE_URL = "https://api.tokenfactory.nebius.com/v1";
+    process.env.NVIDIA_API_KEY = "nvapi-synthetic-nvidia-key";
+    process.env.NEMOTRON_MODEL = "nvidia/Nemotron-3-Ultra-550b-a55b";
+    expect(getNebiusConfig()).toMatchObject({
+      provider: "nvidia-build",
+      baseUrl: DEFAULT_NVIDIA_BASE_URL,
+      model: "nvidia/nemotron-3-ultra-550b-a55b",
+    });
+  });
+
+  it("does not use a NVIDIA URL when Nebius wins provider selection", () => {
+    process.env.NEBIUS_API_KEY = "synthetic-nebius-key";
+    process.env.NVIDIA_API_KEY = "nvapi-synthetic-nvidia-key";
+    process.env.NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1";
+    expect(getNebiusConfig()).toMatchObject({
+      provider: "nebius-token-factory",
+      baseUrl: "https://api.tokenfactory.nebius.com/v1",
+    });
+  });
+
+  it("uses an explicit URL only for the selected provider", () => {
+    process.env.NVIDIA_API_KEY = "nvapi-synthetic-nvidia-key";
+    process.env.NEBIUS_BASE_URL = "https://nebius.example.invalid/v1";
+    process.env.NVIDIA_BASE_URL = "https://nvidia.example.invalid/v1/";
+    expect(getNebiusConfig().baseUrl).toBe("https://nvidia.example.invalid/v1");
+  });
+
+  it("does not consume live AI call allowance when no provider is configured", async () => {
+    const fetchSpy = vi.fn(() => Promise.reject(new Error("Unexpected network")));
+    vi.stubGlobal("fetch", fetchSpy);
+    process.env.NEMO_MAX_AI_CALLS_PER_DAY = "1";
+    const { POST } = await import("@/app/api/ai/test-connection/route");
+    const request = () => new NextRequest("http://localhost/api/ai/test-connection", {
+      method: "POST",
+      headers: { "x-real-ip": "198.51.100.37" },
+    });
+    const first = await POST(request());
+    const second = await POST(request());
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    expect(await second.json()).toMatchObject({ configured: false, connected: false });
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(checkGlobalDailyAiBudget(Date.now(), false)).toMatchObject({ allowed: true, used: 0 });
   });
 
   it("redacts active keys, nvapi-, sk-, gh_, Bearer tokens, and JWTs from error strings", () => {
