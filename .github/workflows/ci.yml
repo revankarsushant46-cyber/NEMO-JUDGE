@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "qa/**"]
   pull_request:
     branches: [main]
 
@@ -75,3 +75,16 @@ jobs:
         run: |
           psql -h 127.0.0.1 -U nemo -d nemo_judge_ci -v ON_ERROR_STOP=1 -f db/schema.sql
           psql -h 127.0.0.1 -U nemo -d nemo_judge_ci -c "\dt"
+
+
+      - name: Apply Drizzle migrations in a separate disposable database
+        env:
+          PGPASSWORD: ci_password
+        run: |
+          createdb -h 127.0.0.1 -U nemo nemo_judge_migrations_ci
+          for migration in db/migrations/*.sql; do
+            psql -h 127.0.0.1 -U nemo -d nemo_judge_migrations_ci -v ON_ERROR_STOP=1 -f "$migration"
+          done
+          legacy_tables=$(psql -h 127.0.0.1 -U nemo -d nemo_judge_ci -Atc "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename")
+          migrated_tables=$(psql -h 127.0.0.1 -U nemo -d nemo_judge_migrations_ci -Atc "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename")
+          diff -u <(printf '%s\n' "$legacy_tables") <(printf '%s\n' "$migrated_tables")
