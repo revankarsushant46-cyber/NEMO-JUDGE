@@ -35,7 +35,7 @@ const PREVIEW_ROWS = [
     tone: "ok" as const,
     Icon: CheckCircle2,
     method: "Deterministic",
-    snippet: `MODEL = os.environ.get("NEMOTRON_MODEL", "nvidia/Nemotron-3-Ultra-550b-a55b")\nclient = OpenAI(base_url="https://api.tokenfactory.nebius.com/v1")`,
+    snippet: `MODEL = os.environ.get("NEMOTRON_MODEL", "nvidia/Nemotron-3_5-Lightning")\nclient = OpenAI(base_url="https://api.tokenfactory.nebius.com/v1")`,
     note: "Static code reference confirms configured model ID; runtime use stays for judges to confirm.",
   },
   {
@@ -85,15 +85,13 @@ export function LandingPreview() {
   });
 
   return (
-    <div className="bento-card relative border-line-strong/90 bg-surface/85 shadow-pop">
+    <div className="bento-card relative border-line-strong/90 bg-surface/85 signal-report">
       <div className="edge-beam" />
       {/* Window chrome */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-elevated/80 px-4 py-3">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5" aria-hidden>
-            <span className="h-2.5 w-2.5 rounded-full bg-bad/70" />
-            <span className="h-2.5 w-2.5 rounded-full bg-warn/70" />
-            <span className="h-2.5 w-2.5 rounded-full bg-ok/70" />
+            <span className="h-2 w-2 rounded-sm bg-accent" />
           </div>
           <div className="h-4 w-px bg-line-strong" aria-hidden />
           <div className="flex items-center gap-2 text-[13px]">
@@ -103,8 +101,8 @@ export function LandingPreview() {
             </span>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="flex rounded-lg border border-line bg-page/70 p-0.5 text-[12px]">
+        <div className="preview-mode-wrap flex items-center gap-2">
+          <div className="preview-mode-switch" role="group" aria-label="Sample report view">
             {(
               [
                 { id: "evidence", label: "Evidence" },
@@ -116,8 +114,9 @@ export function LandingPreview() {
                 key={t.id}
                 type="button"
                 onClick={() => setMode(t.id)}
+                aria-pressed={mode===t.id}
                 className={cn(
-                  "rounded-md px-2.5 py-1 font-medium transition-all",
+                  "preview-mode-button",
                   mode === t.id ? "bg-accent text-page shadow-sm" : "text-muted hover:text-ink"
                 )}
               >
@@ -125,8 +124,8 @@ export function LandingPreview() {
               </button>
             ))}
           </div>
-          <span className="hidden rounded-md border border-warn/25 bg-warn-soft px-2 py-0.5 text-2xs font-medium text-warn md:inline">
-            Interactive preview · demo data
+          <span className="rounded-md border border-warn/25 bg-warn-soft px-2 py-0.5 text-2xs font-medium text-warn">
+            Illustrative demo
           </span>
         </div>
       </div>
@@ -147,6 +146,7 @@ export function LandingPreview() {
                   key={f.id}
                   type="button"
                   onClick={() => setFilter(f.id)}
+                  aria-pressed={filter===f.id}
                   className={cn(
                     "rounded-full border px-2.5 py-0.5 font-medium transition-colors",
                     filter === f.id
@@ -187,6 +187,9 @@ export function LandingPreview() {
                     <Fragment key={r.id}>
                       <tr
                         onClick={() => setExpanded(isOpen ? "" : r.id)}
+                        tabIndex={0}
+                        aria-expanded={isOpen}
+                        onKeyDown={(e)=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setExpanded(isOpen?"":r.id);}}}
                         className={cn(
                           "cursor-pointer transition-colors",
                           isOpen ? "bg-subtle/60" : "hover:bg-subtle/35"
