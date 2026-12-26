@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { mutateSubmission, addAuditTrail, getRubrics } from "@/lib/db";
+import { checkRateLimit, clientIp, rateLimitMessage } from "@/lib/rate-limit";
+import { verifySameOrigin } from "@/lib/security";
 
 // No authentication exists yet (see README "Known limitations"): the reviewer
 // name is self-declared and recorded as such in the audit trail.
@@ -26,6 +28,10 @@ const ReviewSchema = z.discriminatedUnion("type", [
 ]);
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const originErr = verifySameOrigin(req);
+  if (originErr) return NextResponse.json({ error: originErr }, { status: 403 });
+  const wait = checkRateLimit("review", clientIp(req));
+  if (wait) return NextResponse.json({ error: rateLimitMessage(wait) }, { status: 429, headers: { "Retry-After": String(wait) } });
   const { id } = await params;
   const parsed = ReviewSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {

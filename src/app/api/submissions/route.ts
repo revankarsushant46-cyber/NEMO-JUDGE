@@ -4,6 +4,7 @@ import { getSubmissions, createSubmission, findSubmissionByRepo } from "@/lib/db
 import { parseGithubUrl, fetchRepoMetadata, GithubError } from "@/lib/github";
 import { ALL_TRACKS, HackathonTrack } from "@/types";
 import { checkRateLimit, clientIp, rateLimitMessage } from "@/lib/rate-limit";
+import { verifySameOrigin } from "@/lib/security";
 
 const httpUrl = z
   .string()
@@ -42,6 +43,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const originErr = verifySameOrigin(req);
+  if (originErr) return NextResponse.json({ error: originErr }, { status: 403 });
   const wait = checkRateLimit("create", clientIp(req));
   if (wait) return NextResponse.json({ error: rateLimitMessage(wait) }, { status: 429, headers: { "Retry-After": String(wait) } });
   const body = await req.json().catch(() => null);

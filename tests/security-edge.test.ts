@@ -161,9 +161,9 @@ describe("github intake edge cases", () => {
 });
 
 describe("rate limiter & clientIp", () => {
-  it("extracts first forwarded IP and prunes expired buckets past cap", () => {
+  it("uses rightmost forwarded IP against spoofing and prunes expired buckets past cap", () => {
     const req = new NextRequest("http://localhost/api/test", { headers: { "x-forwarded-for": "203.0.113.9, 10.0.0.1" } });
-    expect(clientIp(req)).toBe("203.0.113.9");
+    expect(clientIp(req)).toBe("10.0.0.1");
     const reqReal = new NextRequest("http://localhost/api/test", { headers: { "x-real-ip": "198.51.100.7" } });
     expect(clientIp(reqReal)).toBe("198.51.100.7");
 

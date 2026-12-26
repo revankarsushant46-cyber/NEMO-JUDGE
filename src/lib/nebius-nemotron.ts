@@ -5,9 +5,11 @@
 
 import { z } from "zod";
 import { AiRunRecord, AuditFinding, EvidenceRecord, RequirementCriterion, Rubric } from "@/types";
+import { redactSecrets } from "./security";
 
 export const PROMPT_VERSION = "audit-v2.0";
 export const DEFAULT_BASE_URL = "https://api.tokenfactory.nebius.com/v1";
+export const DEFAULT_NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1";
 export const DEFAULT_MODEL = "nvidia/Nemotron-3-Ultra-550b-a55b";
 
 export const AI_LIMITS = {
@@ -19,19 +21,61 @@ export const AI_LIMITS = {
   maxExcerptChars: 2_400,
 };
 
+export type AiProviderKind = "nebius-token-factory" | "nvidia-build" | "none";
+
 export interface NebiusConfig {
   apiKey?: string;
   baseUrl: string;
   model: string;
+  provider: AiProviderKind;
   isConfigured: boolean;
+  configError?: string;
 }
 
+function isValidKeyValue(v?: string): boolean {
+  return Boolean(v && v.length > 10 && !/^your_|placeholder|changeme|example/i.test(v));
+}
+
+function isSafeProviderUrl(url: string): boolean {
+  try {
+    const u = new URL(url);
+    if (u.protocol === "https:") return true;
+    // Allow plain http only for loopback local model servers (Ollama/vLLM) during dev.
+    if (u.protocol === "http:" && (u.hostname === "127.0.0.1" || u.hostname === "localhost")) return true;
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Resolves server-side AI credentials strictly from environment variables (never client input).
+ * Supports either NEBIUS_API_KEY (Nebius Token Factory) or NVIDIA_API_KEY (NVIDIA Build API).
+ */
 export function getNebiusConfig(): NebiusConfig {
-  const apiKey = process.env.NEBIUS_API_KEY?.trim();
-  const baseUrl = (process.env.NEBIUS_BASE_URL?.trim() || DEFAULT_BASE_URL).replace(/\/+$/, "");
+  const nebiusKey = process.env.NEBIUS_API_KEY?.trim();
+  const nvidiaKey = process.env.NVIDIA_API_KEY?.trim();
+  const useNebius = isValidKeyValue(nebiusKey);
+  const useNvidia = !useNebius && isValidKeyValue(nvidiaKey);
+
+  const apiKey = useNebius ? nebiusKey : useNvidia ? nvidiaKey : undefined;
+  const provider: AiProviderKind = useNebius ? "nebius-token-factory" : useNvidia ? "nvidia-build" : "none";
+  const defaultBase = useNvidia ? DEFAULT_NVIDIA_BASE_URL : DEFAULT_BASE_URL;
+  const baseUrl = (process.env.NEBIUS_BASE_URL?.trim() || process.env.NVIDIA_BASE_URL?.trim() || defaultBase).replace(/\/+$/, "");
   const model = process.env.NEMOTRON_MODEL?.trim() || DEFAULT_MODEL;
-  const isConfigured = Boolean(apiKey && apiKey.length > 10 && !/^your_|placeholder/i.test(apiKey));
-  return { apiKey: isConfigured ? apiKey : undefined, baseUrl, model, isConfigured };
+
+  if (apiKey && !isSafeProviderUrl(baseUrl)) {
+    return {
+      apiKey: undefined,
+      baseUrl,
+      model,
+      provider,
+      isConfigured: false,
+      configError: "Provider base URL must use HTTPS (or localhost for local development).",
+    };
+  }
+
+  return { apiKey, baseUrl, model, provider, isConfigured: Boolean(apiKey) };
 }
 
 const StatusEnum = z.enum(["VERIFIED", "PARTIAL", "MISSING", "CONTRADICTED", "NOT_VERIFIED"]);
@@ -221,13 +265,14 @@ async function callChat(config: NebiusConfig, messages: { role: string; content:
       signal: controller.signal,
     });
     if (!res.ok) {
-      const body = (await res.text()).slice(0, 300);
+      const body = redactSecrets((await res.text()).slice(0, 300), config.apiKey);
       return { ok: false, error: `Provider returned HTTP ${res.status}: ${body}` };
     }
     const data = await res.json();
     return { ok: true, content: data.choices?.[0]?.message?.content ?? "", responseId: data.id, usage: data.usage };
   } catch (err: any) {
-    return { ok: false, error: err?.name === "AbortError" ? `Timed out after ${AI_LIMITS.timeoutMs / 1000}s` : String(err?.message || err) };
+    const msg = err?.name === "AbortError" ? `Timed out after ${AI_LIMITS.timeoutMs / 1000}s` : redactSecrets(String(err?.message || err), config.apiKey);
+    return { ok: false, error: msg };
   } finally {
     clearTimeout(timer);
   }
@@ -249,7 +294,7 @@ export async function runNemotronAnalysis(params: {
   const pack = buildEvidencePack(params.evidence);
   const record: AiRunRecord = {
     status: "UNAVAILABLE",
-    provider: "nebius-token-factory",
+    provider: config.provider === "none" ? "nebius-token-factory" : config.provider,
     baseUrl: config.baseUrl,
     model: config.model,
     promptVersion: PROMPT_VERSION,
@@ -262,7 +307,7 @@ export async function runNemotronAnalysis(params: {
   const empty = { findings: [], rubricSuggestions: [], rejected: [] };
 
   if (!config.isConfigured) {
-    record.reason = "NEBIUS_API_KEY is not configured on the server. Deterministic checks ran; AI analysis did not.";
+    record.reason = config.configError || "Neither NEBIUS_API_KEY nor NVIDIA_API_KEY is configured on the server. Deterministic checks ran; AI analysis did not.";
     return { ...empty, record };
   }
   if (params.aiCriteria.length === 0) {
@@ -327,14 +372,15 @@ export async function runNemotronAnalysis(params: {
 /** Minimal live check used by the Settings page. Never returns the key. */
 export async function testNebiusConnection() {
   const config = getNebiusConfig();
-  const base = { baseUrl: config.baseUrl, model: config.model, configured: config.isConfigured };
+  const base = { provider: config.provider, baseUrl: config.baseUrl, model: config.model, configured: config.isConfigured };
   if (!config.isConfigured) {
-    return { ...base, connected: false, message: "NEBIUS_API_KEY is not set on the server." };
+    return { ...base, connected: false, message: config.configError || "NEBIUS_API_KEY or NVIDIA_API_KEY is not set on the server." };
   }
   const started = Date.now();
   const res = await callChat(config, [{ role: "user", content: "Reply with the single word READY." }], false);
   const latencyMs = Date.now() - started;
   if (!res.ok) return { ...base, connected: false, latencyMs, message: res.error };
+  const label = config.provider === "nvidia-build" ? "NVIDIA Build API" : "Nebius Token Factory";
   return {
     ...base,
     connected: true,
@@ -342,6 +388,6 @@ export async function testNebiusConnection() {
     responseId: res.responseId,
     totalTokens: res.usage?.total_tokens,
     reply: (res.content || "").replace(/<think>[\s\S]*?<\/think>/gi, "").trim().slice(0, 40),
-    message: `Connected to ${config.model} on Nebius Token Factory.`,
+    message: `Connected to ${config.model} via ${label}.`,
   };
 }

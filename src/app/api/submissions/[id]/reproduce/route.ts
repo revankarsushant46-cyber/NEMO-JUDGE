@@ -2,9 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSubmissionById, saveReproducibilityJob, addAuditTrail } from "@/lib/db";
 import { fetchRepoSnapshot, GithubError } from "@/lib/github";
 import { planReproducibility } from "@/lib/reproducibility-runner";
+import { checkRateLimit, clientIp, rateLimitMessage } from "@/lib/rate-limit";
+import { verifySameOrigin } from "@/lib/security";
 
 /** Re-detects the project type and execution plan at the latest commit. Never executes code. */
-export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const originErr = verifySameOrigin(req);
+  if (originErr) return NextResponse.json({ error: originErr }, { status: 403 });
+  const wait = checkRateLimit("reproduce", clientIp(req));
+  if (wait) return NextResponse.json({ error: rateLimitMessage(wait) }, { status: 429, headers: { "Retry-After": String(wait) } });
   const { id } = await params;
   const submission = getSubmissionById(id);
   if (!submission) return NextResponse.json({ error: "Submission not found" }, { status: 404 });

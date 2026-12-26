@@ -185,7 +185,7 @@ export interface ReproducibilityJob {
 export interface AiRunRecord {
   status: "COMPLETED" | "UNAVAILABLE" | "FAILED" | "INVALID_RESPONSE";
   reason?: string;
-  provider: "nebius-token-factory";
+  provider: "nebius-token-factory" | "nvidia-build";
   baseUrl: string;
   model: string;
   promptVersion: string;
