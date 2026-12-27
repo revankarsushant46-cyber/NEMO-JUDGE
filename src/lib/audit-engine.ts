@@ -7,7 +7,14 @@ import { AuditFinding, AuditRun, AuditStage, EvidenceRecord, Submission } from "
 import { fetchRepoSnapshot, GithubError, RepoSnapshot } from "./github";
 import { aggregateStats, runDeterministicChecks } from "./checks";
 import { runNemotronAnalysis, AI_LIMITS } from "./nebius-nemotron";
-import { getDatabase, mutateSubmission, addAuditTrail, saveReproducibilityJob } from "./db";
+import {
+  addAuditTrailAsync,
+  getProfileForSubmission,
+  getSubmissionByIdAsync,
+  listRubrics,
+  mutateSubmissionAsync,
+  saveReproJobAsync,
+} from "./db-store";
 import { planReproducibility } from "./reproducibility-runner";
 import { probeUrl, UrlProbe } from "./url-probe";
 
@@ -20,8 +27,8 @@ export class AuditRequestError extends Error {
 /** A run older than this is considered abandoned and may be restarted. */
 const STALE_RUN_MS = 5 * 60 * 1000;
 
-function setStage(submissionId: string, runId: string, stage: AuditStage, patch: Partial<AuditRun> = {}) {
-  mutateSubmission(submissionId, (s) => {
+async function setStage(submissionId: string, runId: string, stage: AuditStage, patch: Partial<AuditRun> = {}) {
+  await mutateSubmissionAsync(submissionId, (s) => {
     const run = s.auditRuns.find((r) => r.id === runId);
     if (run) Object.assign(run, { stage }, patch);
   });
@@ -83,8 +90,7 @@ export function diffFindings(previous: AuditFinding[], next: AuditFinding[]) {
 
 export async function executeSubmissionAudit(submissionId: string, ref?: string): Promise<Submission> {
   if (ref && !REF_PATTERN.test(ref)) throw new AuditRequestError("Invalid branch or commit.", 400);
-  const db = getDatabase();
-  const submission = db.submissions.find((s) => s.id === submissionId);
+  const submission = await getSubmissionByIdAsync(submissionId);
   if (!submission) throw new AuditRequestError("Submission not found.", 404);
   if (submission.isDemo) {
     throw new AuditRequestError("Demo submissions are sample data and cannot be audited. Add a real public repository instead.", 400);
@@ -94,8 +100,8 @@ export async function executeSubmissionAudit(submissionId: string, ref?: string)
     throw new AuditRequestError("An audit is already running for this submission.", 409);
   }
 
-  const profile = db.requirementProfiles.find((p) => p.id === submission.profileId) || db.requirementProfiles[0];
-  const rubric = db.rubrics[0];
+  const profile = getProfileForSubmission(submission);
+  const rubric = listRubrics()[0];
   const run: AuditRun = {
     id: `run_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     stage: "FETCHING_REPO",
@@ -104,8 +110,9 @@ export async function executeSubmissionAudit(submissionId: string, ref?: string)
     profileVersion: profile.version,
     requestedRef: ref,
   };
-  mutateSubmission(submissionId, (s) => {
-    if (running) running.stage = "FAILED";
+  await mutateSubmissionAsync(submissionId, (s) => {
+    const stale = s.auditRuns.find((r) => !["COMPLETED", "FAILED"].includes(r.stage));
+    if (stale) stale.stage = "FAILED";
     s.auditRuns = [run, ...s.auditRuns].slice(0, 20);
     s.auditStatus = "IN_PROGRESS";
   });
@@ -113,7 +120,7 @@ export async function executeSubmissionAudit(submissionId: string, ref?: string)
   const started = Date.now();
   try {
     const snapshot = await fetchRepoSnapshot(submission.owner, submission.repo, ref || submission.defaultBranch);
-    setStage(submissionId, run.id, "CHECKING_REQUIREMENTS", {
+    await setStage(submissionId, run.id, "CHECKING_REQUIREMENTS", {
       commitSha: snapshot.commitSha,
       branch: snapshot.branch,
       filesInTree: snapshot.files.length,
@@ -124,7 +131,7 @@ export async function executeSubmissionAudit(submissionId: string, ref?: string)
       url && /^https?:\/\//i.test(url) ? probeUrl(url) : undefined;
     const [demo, video] = await Promise.all([probe(submission.demoUrl), probe(submission.videoUrl)]);
     const det = runDeterministicChecks(snapshot, submission, profile, { demo, video });
-    setStage(submissionId, run.id, "ANALYZING_EVIDENCE");
+    await setStage(submissionId, run.id, "ANALYZING_EVIDENCE");
 
     const aiCriteria = profile.criteria.filter(
       (c) => c.verificationMethod === "AI_ASSISTED" && c.applicableTracks.includes(submission.track)
@@ -138,7 +145,7 @@ export async function executeSubmissionAudit(submissionId: string, ref?: string)
       rubric,
       deterministicSummary: det.findings.map((f) => `${f.criterionId} ${f.status}: ${f.title}`).join("\n"),
     });
-    setStage(submissionId, run.id, "PREPARING_REPORT", { ai: ai.record });
+    await setStage(submissionId, run.id, "PREPARING_REPORT", { ai: ai.record });
 
     // AI may only answer AI-assisted criteria; anything unanswered stays NOT_VERIFIED.
     const aiFindings: AuditFinding[] = [...ai.findings];
@@ -171,10 +178,10 @@ export async function executeSubmissionAudit(submissionId: string, ref?: string)
       files: snapshot.files,
       contents: snapshot.contents,
     });
-    saveReproducibilityJob(job);
+    await saveReproJobAsync(job);
 
     const durationSeconds = Math.round((Date.now() - started) / 100) / 10;
-    const updated = mutateSubmission(submissionId, (s) => {
+    const updated = await mutateSubmissionAsync(submissionId, (s) => {
       const r = s.auditRuns.find((x) => x.id === run.id);
       if (r) Object.assign(r, { stage: "COMPLETED", completedAt: new Date().toISOString(), durationSeconds });
       s.analyzedCommit = snapshot.commitSha;
@@ -202,7 +209,7 @@ export async function executeSubmissionAudit(submissionId: string, ref?: string)
       s.rubricAssessments = [...byId.values()];
     });
 
-    addAuditTrail({
+    await addAuditTrailAsync({
       submissionId,
       actor: "Audit engine",
       action: "AUDIT_COMPLETED",
@@ -211,12 +218,12 @@ export async function executeSubmissionAudit(submissionId: string, ref?: string)
     return updated!;
   } catch (err: any) {
     const message = err instanceof GithubError ? err.message : `Audit failed: ${String(err?.message || err)}`;
-    mutateSubmission(submissionId, (s) => {
+    await mutateSubmissionAsync(submissionId, (s) => {
       const r = s.auditRuns.find((x) => x.id === run.id);
       if (r) Object.assign(r, { stage: "FAILED", error: message, completedAt: new Date().toISOString() });
       s.auditStatus = "AUDIT_FAILED";
     });
-    addAuditTrail({ submissionId, actor: "Audit engine", action: "AUDIT_FAILED", details: message });
+    await addAuditTrailAsync({ submissionId, actor: "Audit engine", action: "AUDIT_FAILED", details: message });
     const status = err instanceof GithubError ? (err.code === "NOT_FOUND" ? 404 : err.code === "RATE_LIMITED" ? 429 : 502) : 500;
     throw new AuditRequestError(message, status);
   }

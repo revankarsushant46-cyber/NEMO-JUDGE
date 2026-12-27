@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getSubmissions, createSubmission, findSubmissionByRepo } from "@/lib/db";
+import { createSubmissionAsync, findSubmissionByRepoAsync, listSubmissionsAsync } from "@/lib/db-store";
 import { parseGithubUrl, fetchRepoMetadata, GithubError } from "@/lib/github";
 import { ALL_PLATFORMS, ALL_TRACKS, HackathonPlatform, HackathonTrack } from "@/types";
 import { checkRateLimit, clientIp, rateLimitMessage } from "@/lib/rate-limit";
@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
   const hackathonId = searchParams.get("hackathonId");
   const search = searchParams.get("search")?.toLowerCase();
 
-  let submissions = getSubmissions();
+  let submissions = await listSubmissionsAsync();
   if (hackathonId && hackathonId !== "ALL") submissions = submissions.filter((s) => s.hackathonId === hackathonId);
   if (track && track !== "ALL") submissions = submissions.filter((s) => s.track === track);
   if (status && status !== "ALL") submissions = submissions.filter((s) => s.auditStatus === status);
@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
   const parsed = parseGithubUrl(input.data.repoUrl);
   if (!parsed.isValid) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
-  const existing = findSubmissionByRepo(parsed.owner, parsed.repo);
+  const existing = await findSubmissionByRepoAsync(parsed.owner, parsed.repo, input.data.hackathonId);
   if (existing) {
     return NextResponse.json(
       { error: `${parsed.owner}/${parsed.repo} is already registered.`, submissionId: existing.id },
@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
     if (meta.isPrivate) {
       return NextResponse.json({ error: "Private repositories are not supported yet. Make the repository public." }, { status: 400 });
     }
-    const submission = createSubmission({
+    const submission = await createSubmissionAsync({
       isDemo: false,
       name: input.data.name || meta.name,
       tagline: input.data.tagline || meta.description || "",

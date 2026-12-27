@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSubmissions, getRubrics } from "@/lib/db";
+import { listRubrics, listSubmissionsAsync } from "@/lib/db-store";
 import { computeWeightedScore } from "@/lib/scoring";
 import { csvCell } from "@/lib/report";
 import { TRACK_LABELS } from "@/types";
@@ -7,8 +7,8 @@ import { TRACK_LABELS } from "@/types";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const submissions = getSubmissions();
-  const rubric = getRubrics()[0];
+  const submissions = await listSubmissionsAsync();
+  const rubric = listRubrics()[0];
 
   const headers = [
     "ID",

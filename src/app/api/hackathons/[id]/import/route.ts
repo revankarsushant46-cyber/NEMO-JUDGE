@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { createSubmission, findSubmissionByRepo, getHackathonById } from "@/lib/db";
+import { createSubmissionAsync, findSubmissionByRepoAsync, getHackathonByIdAsync } from "@/lib/db-store";
 import { fetchRepoMetadata, GithubError, parseGithubUrl } from "@/lib/github";
 import { ALL_TRACKS, HackathonTrack } from "@/types";
 import { verifySameOrigin } from "@/lib/security";
@@ -35,7 +35,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (originErr) return NextResponse.json({ error: originErr }, { status: 403 });
 
   const { id } = await params;
-  const hackathon = getHackathonById(id);
+  const hackathon = await getHackathonByIdAsync(id);
   if (!hackathon) return NextResponse.json({ error: "Hackathon not found." }, { status: 404 });
 
   const body = await req.json().catch(() => null);
@@ -61,7 +61,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       continue;
     }
 
-    const existing = findSubmissionByRepo(urlInfo.owner, urlInfo.repo, hackathon.id);
+    const existing = await findSubmissionByRepoAsync(urlInfo.owner, urlInfo.repo, hackathon.id);
     if (existing) {
       duplicate++;
       results.push({ row: i + 1, repoUrl: row.repoUrl, status: "duplicate", id: existing.id, message: "Already in this hackathon" });
@@ -75,7 +75,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         results.push({ row: i + 1, repoUrl: row.repoUrl, status: "error", message: "Repository is private" });
         continue;
       }
-      const created = createSubmission({
+      const created = await createSubmissionAsync({
         isDemo: false,
         hackathonId: hackathon.id,
         profileId: hackathon.profileId,

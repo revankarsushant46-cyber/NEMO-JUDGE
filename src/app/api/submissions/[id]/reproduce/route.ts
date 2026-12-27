@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSubmissionById, saveReproducibilityJob, addAuditTrail } from "@/lib/db";
+import { addAuditTrailAsync, getSubmissionByIdAsync, saveReproJobAsync } from "@/lib/db-store";
 import { fetchRepoSnapshot, GithubError } from "@/lib/github";
 import { planReproducibility } from "@/lib/reproducibility-runner";
 import { checkRateLimit, clientIp, rateLimitMessage } from "@/lib/rate-limit";
@@ -12,7 +12,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const wait = checkRateLimit("reproduce", clientIp(req));
   if (wait) return NextResponse.json({ error: rateLimitMessage(wait) }, { status: 429, headers: { "Retry-After": String(wait) } });
   const { id } = await params;
-  const submission = getSubmissionById(id);
+  const submission = await getSubmissionByIdAsync(id);
   if (!submission) return NextResponse.json({ error: "Submission not found" }, { status: 404 });
   if (submission.isDemo) {
     return NextResponse.json({ error: "Demo submissions cannot be planned. Add a real repository." }, { status: 400 });
@@ -25,8 +25,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       files: snapshot.files,
       contents: snapshot.contents,
     });
-    saveReproducibilityJob(job);
-    addAuditTrail({
+    await saveReproJobAsync(job);
+    await addAuditTrailAsync({
       submissionId: id,
       actor: "Reproducibility Lab",
       action: "EXECUTION_PLANNED",

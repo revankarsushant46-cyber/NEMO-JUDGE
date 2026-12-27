@@ -1,29 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import {
-  getSubmissionById,
-  mutateSubmission,
-  deleteSubmission,
-  getAuditTrail,
-  getReproducibilityJobs,
-  getProfileFor,
-  getRubrics,
-  addAuditTrail,
-} from "@/lib/db";
+  addAuditTrailAsync,
+  deleteSubmissionAsync,
+  getProfileForSubmission,
+  getSubmissionByIdAsync,
+  listAuditTrailAsync,
+  listReproJobsAsync,
+  listRubrics,
+  mutateSubmissionAsync,
+} from "@/lib/db-store";
 import { ALL_TRACKS, HackathonTrack } from "@/types";
 
 type Ctx = { params: Promise<{ id: string }> };
 
 export async function GET(_req: NextRequest, { params }: Ctx) {
   const { id } = await params;
-  const submission = getSubmissionById(id);
+  const submission = await getSubmissionByIdAsync(id);
   if (!submission) return NextResponse.json({ error: "Submission not found" }, { status: 404 });
+  const [auditTrail, reproducibilityJobs] = await Promise.all([listAuditTrailAsync(id), listReproJobsAsync(id)]);
   return NextResponse.json({
     submission,
-    auditTrail: getAuditTrail(id),
-    reproducibilityJobs: getReproducibilityJobs(id),
-    profile: getProfileFor(submission),
-    rubric: getRubrics()[0],
+    auditTrail,
+    reproducibilityJobs,
+    profile: getProfileForSubmission(submission),
+    rubric: listRubrics()[0],
   });
 }
 
@@ -50,7 +51,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   if (!input.success) return NextResponse.json({ error: input.error.issues[0]?.message || "Invalid input" }, { status: 400 });
 
   const changes: string[] = [];
-  const updated = mutateSubmission(id, (s) => {
+  const updated = await mutateSubmissionAsync(id, (s) => {
     for (const [key, value] of Object.entries(input.data)) {
       const v = value === "" ? undefined : value;
       if ((s as any)[key] !== v) {
@@ -61,13 +62,13 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   });
   if (!updated) return NextResponse.json({ error: "Submission not found" }, { status: 404 });
   if (changes.length) {
-    addAuditTrail({ submissionId: id, actor: "Participant", action: "SUBMISSION_UPDATED", details: changes.join("; ") });
+    await addAuditTrailAsync({ submissionId: id, actor: "Participant", action: "SUBMISSION_UPDATED", details: changes.join("; ") });
   }
   return NextResponse.json({ submission: updated });
 }
 
 export async function DELETE(_req: NextRequest, { params }: Ctx) {
   const { id } = await params;
-  if (!deleteSubmission(id)) return NextResponse.json({ error: "Submission not found" }, { status: 404 });
+  if (!(await deleteSubmissionAsync(id))) return NextResponse.json({ error: "Submission not found" }, { status: 404 });
   return NextResponse.json({ success: true });
 }

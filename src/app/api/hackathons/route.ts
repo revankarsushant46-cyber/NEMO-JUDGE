@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { createHackathon, getHackathons, getSubmissions, getRequirementProfiles } from "@/lib/db";
+import { createHackathonAsync, listHackathonsAsync, listProfiles, listSubmissionsAsync } from "@/lib/db-store";
 import {
   generateHackathonCode,
   generateOneTimePin,
@@ -50,9 +50,8 @@ function toSlug(name: string): string {
 }
 
 export async function GET() {
-  const hackathons = getHackathons();
-  const submissions = getSubmissions();
-  const profiles = getRequirementProfiles();
+  const [hackathons, submissions] = await Promise.all([listHackathonsAsync(), listSubmissionsAsync()]);
+  const profiles = listProfiles();
 
   const enriched = hackathons.map((h) => {
     const subs = submissions.filter((s) => s.hackathonId === h.id);
@@ -92,7 +91,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const profiles = getRequirementProfiles();
+  const profiles = listProfiles();
   const profileId =
     parsed.data.profileId && profiles.some((p) => p.id === parsed.data.profileId)
       ? parsed.data.profileId
@@ -101,7 +100,7 @@ export async function POST(req: NextRequest) {
   const hackathonCode = generateHackathonCode();
   const organizerSecret = generateOneTimePin("ORG");
 
-  const created = createHackathon({
+  const created = await createHackathonAsync({
     slug: `${toSlug(parsed.data.name)}-${Math.random().toString(36).slice(2, 5)}`,
     hackathonCode,
     organizerSecretHash: hashAccessSecret(organizerSecret),

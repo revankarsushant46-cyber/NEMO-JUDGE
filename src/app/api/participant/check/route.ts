@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { createSubmission, findSubmissionByRepo, getHackathonById, mutateSubmission } from "@/lib/db";
+import { createSubmissionAsync, findSubmissionByRepoAsync, getHackathonByIdAsync, mutateSubmissionAsync } from "@/lib/db-store";
 import { executeSubmissionAudit, AuditRequestError } from "@/lib/audit-engine";
 import { fetchRepoMetadata, GithubError, parseGithubUrl } from "@/lib/github";
 import { checkGlobalDailyAiBudget, checkRateLimit, clientIp, rateLimitMessage } from "@/lib/rate-limit";
@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const hackathon = getHackathonById(parsed.data.hackathonId);
+  const hackathon = await getHackathonByIdAsync(parsed.data.hackathonId);
   if (!hackathon) return NextResponse.json({ error: "Selected hackathon was not found." }, { status: 404 });
 
   const urlInfo = parseGithubUrl(parsed.data.repoUrl);
@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    let sub = findSubmissionByRepo(urlInfo.owner, urlInfo.repo, hackathon.id);
+    let sub = await findSubmissionByRepoAsync(urlInfo.owner, urlInfo.repo, hackathon.id);
     const chosenTrack =
       parsed.data.track && hackathon.tracks.includes(parsed.data.track)
         ? parsed.data.track
@@ -98,7 +98,7 @@ export async function POST(req: NextRequest) {
       if (meta.isPrivate) {
         return NextResponse.json({ error: "Private repositories cannot be scanned yet. Please make the repo public." }, { status: 400 });
       }
-      sub = createSubmission({
+      sub = await createSubmissionAsync({
         isDemo: false,
         hackathonId: hackathon.id,
         profileId: hackathon.profileId,
@@ -128,7 +128,7 @@ export async function POST(req: NextRequest) {
         evaluationStatus: "NOT_EVALUATED",
       });
     } else {
-      mutateSubmission(sub.id, (s) => {
+      await mutateSubmissionAsync(sub.id, (s) => {
         s.track = chosenTrack;
         s.isLate = isLate;
         if (parsed.data.teamName !== undefined) s.teamName = parsed.data.teamName || undefined;

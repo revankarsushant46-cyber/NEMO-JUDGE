@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getDatabase } from "@/lib/db";
+import { listSubmissionsAsync, pingStore } from "@/lib/db-store";
 import { getStorageStatus } from "@/lib/db-config";
 import { getNebiusConfig } from "@/lib/nebius-nemotron";
 import { isAuthEnabled } from "@/lib/auth";
@@ -15,17 +15,17 @@ const STARTED_AT = Date.now();
  */
 export async function GET() {
   try {
-    const db = getDatabase();
+    const [subs, ping] = await Promise.all([listSubmissionsAsync(), pingStore()]);
     const ai = getNebiusConfig();
     const storage = getStorageStatus();
     return NextResponse.json({
-      ok: true,
+      ok: ping.ok,
       service: "nemo-judge",
-      status: "healthy",
+      status: ping.ok ? "healthy" : "degraded",
       uptimeSeconds: Math.floor((Date.now() - STARTED_AT) / 1000),
-      submissionsCount: db.submissions.length,
-      realSubmissionsCount: db.submissions.filter((s) => !s.isDemo).length,
-      storage,
+      submissionsCount: subs.length,
+      realSubmissionsCount: subs.filter((s) => !s.isDemo).length,
+      storage: { ...storage, latencyMs: ping.latencyMs, ...(ping.error ? { error: ping.error } : {}) },
       aiConfigured: ai.isConfigured,
       aiModel: ai.model,
       aiProvider: ai.provider,

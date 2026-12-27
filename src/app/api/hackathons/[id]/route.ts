@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { deleteHackathon, getHackathonById, getSubmissions, updateHackathon } from "@/lib/db";
+import { deleteHackathonAsync, getHackathonByIdAsync, listSubmissionsAsync, updateHackathonAsync } from "@/lib/db-store";
 import { verifySameOrigin } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
@@ -21,9 +21,9 @@ const PatchSchema = z.object({
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const hackathon = getHackathonById(id);
+  const hackathon = await getHackathonByIdAsync(id);
   if (!hackathon) return NextResponse.json({ error: "Hackathon not found." }, { status: 404 });
-  const submissions = getSubmissions().filter((s) => s.hackathonId === hackathon.id);
+  const submissions = (await listSubmissionsAsync()).filter((s) => s.hackathonId === hackathon.id);
   return NextResponse.json({ hackathon, submissions });
 }
 
@@ -38,7 +38,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: parsed.error.issues.map((i) => i.message).join("; ") }, { status: 400 });
   }
 
-  const updated = updateHackathon(id, (h) => {
+  const updated = await updateHackathonAsync(id, (h) => {
     if (parsed.data.name !== undefined) h.name = parsed.data.name;
     if (parsed.data.tagline !== undefined) h.tagline = parsed.data.tagline;
     if (parsed.data.status !== undefined) h.status = parsed.data.status;
@@ -55,7 +55,7 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
   if (originErr) return NextResponse.json({ error: originErr }, { status: 403 });
 
   const { id } = await params;
-  const ok = deleteHackathon(id);
+  const ok = await deleteHackathonAsync(id);
   if (!ok) return NextResponse.json({ error: "Hackathon not found." }, { status: 404 });
   return NextResponse.json({ ok: true });
 }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { parseGithubUrl, fetchRepoMetadata, GithubError } from "@/lib/github";
-import { findSubmissionByRepo } from "@/lib/db";
+import { findSubmissionByRepoAsync } from "@/lib/db-store";
 import { checkRateLimit, clientIp, rateLimitMessage } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
   if (!parsed.isValid) {
     return NextResponse.json({ valid: false, error: parsed.error || "Invalid GitHub URL." }, { status: 400 });
   }
-  const existing = findSubmissionByRepo(parsed.owner, parsed.repo);
+  const existing = await findSubmissionByRepoAsync(parsed.owner, parsed.repo);
   try {
     const meta = await fetchRepoMetadata(parsed.owner, parsed.repo);
     return NextResponse.json({

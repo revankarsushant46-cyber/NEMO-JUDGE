@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getHackathonByCode, updateHackathon } from "@/lib/db";
+import { consumeJudgePinAsync, getHackathonByCodeAsync } from "@/lib/db-store";
 import {
   hashAccessSecret,
   isSecureRequest,
@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Enter Hackathon Code, Passcode, and your name." }, { status: 400 });
   }
 
-  const h = getHackathonByCode(parsed.data.hackathonCode);
+  const h = await getHackathonByCodeAsync(parsed.data.hackathonCode);
   if (!h) {
     return NextResponse.json({ error: "Hackathon not found." }, { status: 404 });
   }
@@ -48,20 +48,9 @@ export async function POST(req: NextRequest) {
     // Public catalog sample preview room (explicitly labeled sample, no real organizer secret)
     grantedRole = "organizer";
   } else {
-    // 2. Check single-use, unexpired Judge Invite Code (atomically consume on match)
+    // 2. Check single-use, unexpired Judge Invite Code (atomically consume in SQL / file store)
     const candidateHash = hashAccessSecret(parsed.data.accessCode);
-    const nowMs = Date.now();
-    let matched = false;
-    updateHackathon(h.id, (doc) => {
-      const slot = (doc.judgeCodes || []).find(
-        (c) => !c.usedAt && Date.parse(c.expiresAt) > nowMs && c.codeHash === candidateHash
-      );
-      if (slot) {
-        slot.usedAt = new Date(nowMs).toISOString();
-        slot.usedBy = parsed.data.displayName;
-        matched = true;
-      }
-    });
+    const matched = await consumeJudgePinAsync(h.id, candidateHash, parsed.data.displayName);
     if (matched) grantedRole = "judge";
   }
 

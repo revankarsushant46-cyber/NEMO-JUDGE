@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getHackathonById } from "@/lib/db";
+import { getHackathonByIdAsync } from "@/lib/db-store";
 import { isSecureRequest, PORTAL_COOKIE_NAME, signPortalSession, verifyPortalSession } from "@/lib/auth";
 import { verifySameOrigin } from "@/lib/security";
 
@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
   const parsed = Schema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Invalid hackathonId." }, { status: 400 });
 
-  const target = getHackathonById(parsed.data.hackathonId);
+  const target = await getHackathonByIdAsync(parsed.data.hackathonId);
   if (!target) return NextResponse.json({ error: "Hackathon not found." }, { status: 404 });
 
   const prev = verifyPortalSession(req.cookies.get(PORTAL_COOKIE_NAME)?.value);

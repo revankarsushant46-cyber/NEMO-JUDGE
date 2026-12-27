@@ -36,4 +36,23 @@ describe("Neon Postgres & Drizzle schema layer", () => {
       );
     }
   });
+
+  it("includes additive Neon SaaS tables migration and falls back cleanly without DATABASE_URL", async () => {
+    const migPath = path.join(process.cwd(), "db", "migrations", "0001_neon_persistence.sql");
+    const migSql = fs.readFileSync(migPath, "utf-8");
+    for (const tbl of ["nemo_hackathons", "nemo_submissions", "nemo_repro_jobs", "nemo_audit_trail"]) {
+      expect(migSql).toMatch(new RegExp(`CREATE TABLE IF NOT EXISTS ${tbl}\\b`));
+    }
+    const prev = process.env.DATABASE_URL;
+    delete process.env.DATABASE_URL;
+    try {
+      const { pingStore, listHackathonsAsync } = await import("@/lib/db-store");
+      const ping = await pingStore();
+      expect(ping).toMatchObject({ ok: true, mode: "json-file" });
+      const hacks = await listHackathonsAsync();
+      expect(hacks.length).toBeGreaterThanOrEqual(5);
+    } finally {
+      if (prev !== undefined) process.env.DATABASE_URL = prev;
+    }
+  });
 });

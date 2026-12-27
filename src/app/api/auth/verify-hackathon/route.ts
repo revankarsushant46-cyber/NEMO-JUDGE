@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getHackathonByCode } from "@/lib/db";
+import { getHackathonByCodeAsync } from "@/lib/db-store";
 import { isPastDeadline } from "@/lib/auth";
 import { verifySameOrigin } from "@/lib/security";
 
@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const h = getHackathonByCode(normalized);
+  const h = await getHackathonByCodeAsync(normalized);
   if (!h) {
     return NextResponse.json({ error: "No hackathon matched that code. Check with your organizer." }, { status: 404 });
   }

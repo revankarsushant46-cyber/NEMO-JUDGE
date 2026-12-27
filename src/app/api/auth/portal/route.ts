@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getHackathonById, getHackathons } from "@/lib/db";
+import { getHackathonByIdAsync, listHackathonsAsync } from "@/lib/db-store";
 import { isPastDeadline, PORTAL_COOKIE_NAME, verifyPortalSession } from "@/lib/auth";
 import { verifySameOrigin } from "@/lib/security";
 
@@ -9,7 +9,7 @@ const DEFAULT_DEMO_ID = "hack_nebius_nvidia_2026";
 
 export async function GET(req: NextRequest) {
   const session = verifyPortalSession(req.cookies.get(PORTAL_COOKIE_NAME)?.value);
-  const all = getHackathons();
+  const all = await listHackathonsAsync();
 
   // Always include the default Nebius x NVIDIA demo hackathon for showcase.
   const allowedIds = Array.from(
@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
     }));
 
   const activeId = session?.hackathonId || DEFAULT_DEMO_ID;
-  const h = getHackathonById(activeId) || all.find((x) => x.id === DEFAULT_DEMO_ID);
+  const h = (await getHackathonByIdAsync(activeId)) || all.find((x) => x.id === DEFAULT_DEMO_ID);
   const publicHack = h
     ? {
         id: h.id,

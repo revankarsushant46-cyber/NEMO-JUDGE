@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getHackathonById, updateHackathon } from "@/lib/db";
+import { getHackathonByIdAsync, updateHackathonAsync } from "@/lib/db-store";
 import { generateOneTimePin, hashAccessSecret, PORTAL_COOKIE_NAME, verifyPortalSession } from "@/lib/auth";
 import { verifySameOrigin } from "@/lib/security";
 
@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
   const session = requireOrganizer(req);
   if (!session) return NextResponse.json({ error: "Organizer access required." }, { status: 403 });
 
-  const h = getHackathonById(session.hackathonId!);
+  const h = await getHackathonByIdAsync(session.hackathonId!);
   if (!h) return NextResponse.json({ error: "Hackathon not found." }, { status: 404 });
 
   return NextResponse.json({
@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
   const now = new Date();
   const expiresAt = new Date(now.getTime() + ttlHours * 3600 * 1000).toISOString();
 
-  const updated = updateHackathon(session.hackathonId!, (h) => {
+  const updated = await updateHackathonAsync(session.hackathonId!, (h) => {
     if (!Array.isArray(h.judgeCodes)) h.judgeCodes = [];
     h.judgeCodes.unshift({
       codeHash: hashAccessSecret(pin),

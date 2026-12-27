@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { mutateSubmission, addAuditTrail, getRubrics } from "@/lib/db";
+import { addAuditTrailAsync, listRubrics, mutateSubmissionAsync } from "@/lib/db-store";
 import { checkRateLimit, clientIp, rateLimitMessage } from "@/lib/rate-limit";
 import { verifySameOrigin } from "@/lib/security";
 
@@ -45,7 +45,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   let trail: { action: string; details: string; previousValue?: string; newValue?: string } | null = null;
   let error: string | null = null;
 
-  const updated = mutateSubmission(id, (s) => {
+  const updated = await mutateSubmissionAsync(id, (s) => {
     if (input.type === "finding") {
       const f = s.latestFindings.find((x) => x.id === input.findingId);
       if (!f) return void (error = "Finding not found.");
@@ -61,7 +61,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         newValue: input.decision,
       };
     } else if (input.type === "rubric") {
-      const criterion = getRubrics()[0]?.criteria.find((c) => c.id === input.criterionId);
+      const criterion = listRubrics()[0]?.criteria.find((c) => c.id === input.criterionId);
       if (!criterion) return void (error = "Rubric criterion not found.");
       if (input.points !== null && input.points > criterion.maxPoints) {
         return void (error = `Points must be between 0 and ${criterion.maxPoints}.`);
@@ -93,6 +93,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   if (!updated) return NextResponse.json({ error: "Submission not found" }, { status: 404 });
   if (error) return NextResponse.json({ error }, { status: 400 });
-  if (trail) addAuditTrail({ submissionId: id, actor: input.reviewer, ...(trail as any) });
+  if (trail) await addAuditTrailAsync({ submissionId: id, actor: input.reviewer, ...(trail as any) });
   return NextResponse.json({ submission: updated });
 }

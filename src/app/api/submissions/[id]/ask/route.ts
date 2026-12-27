@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getSubmissionById } from "@/lib/db";
+import { getSubmissionByIdAsync } from "@/lib/db-store";
 import { getNebiusConfig, sanitizeEvidenceText } from "@/lib/nebius-nemotron";
 import { checkGlobalDailyAiBudget, checkRateLimit, clientIp, rateLimitMessage } from "@/lib/rate-limit";
 import { redactSecrets, verifySameOrigin } from "@/lib/security";
@@ -23,7 +23,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (wait) return NextResponse.json({ error: rateLimitMessage(wait) }, { status: 429, headers: { "Retry-After": String(wait) } });
 
   const { id } = await params;
-  const sub = getSubmissionById(id);
+  const sub = await getSubmissionByIdAsync(id);
   if (!sub) return NextResponse.json({ error: "Submission not found." }, { status: 404 });
 
   const body = await req.json().catch(() => null);

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getHackathonById, getRubrics, getSubmissions } from "@/lib/db";
+import { getHackathonByIdAsync, listRubrics, listSubmissionsAsync } from "@/lib/db-store";
 import { computeWeightedScore } from "@/lib/scoring";
 import { csvCell } from "@/lib/report";
 import { HACKATHON_PLATFORM_LABELS, TRACK_LABELS } from "@/types";
@@ -8,12 +8,12 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const hackathon = getHackathonById(id);
+  const hackathon = await getHackathonByIdAsync(id);
   if (!hackathon) return NextResponse.json({ error: "Hackathon not found." }, { status: 404 });
 
   const format = (new URL(req.url).searchParams.get("format") || "csv").toLowerCase();
-  const submissions = getSubmissions().filter((s) => s.hackathonId === hackathon.id);
-  const rubric = getRubrics()[0];
+  const submissions = (await listSubmissionsAsync()).filter((s) => s.hackathonId === hackathon.id);
+  const rubric = listRubrics()[0];
   const safeSlug = hackathon.slug.replace(/[^a-z0-9-_]/gi, "-");
 
   const records = submissions.map((s) => {
