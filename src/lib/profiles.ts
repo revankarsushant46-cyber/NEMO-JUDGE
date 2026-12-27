@@ -1,4 +1,4 @@
-import { ALL_TRACKS, RequirementProfile, Rubric, Submission } from "@/types";
+import { ALL_TRACKS, Hackathon, RequirementProfile, Rubric, Submission } from "@/types";
 
 /**
  * Example requirement profile based on the publicly listed rules of the
@@ -382,3 +382,56 @@ export const OSS_READINESS_PROFILE: RequirementProfile = {
 };
 
 export const ALL_PROFILES = [DEFAULT_REQUIREMENT_PROFILE, OSS_READINESS_PROFILE];
+
+export function createSeedHackathons(): Hackathon[] {
+  const ts = "2026-10-30T00:00:00Z";
+  return [
+    {
+      id: "hack_nebius_nvidia_2026",
+      slug: "nebius-nvidia-global-ai-2026",
+      name: "Nebius x NVIDIA Global AI Hackathon 2026",
+      tagline: "Build agentic, multimodal, and physical AI apps on Nebius using NVIDIA open models.",
+      organizerName: "Nebius & NVIDIA (example event)",
+      platform: "DEVPOST",
+      platformUrl: "https://nebiusglobalaihackathon.devpost.com/rules",
+      description:
+        "Example registered hackathon seeded from public rules. Organizers can register their own live hackathons or edit/replace this entry.",
+      guidelines: [
+        "Public GitHub repository with an OSI-approved open-source license (MIT, Apache-2.0, etc.).",
+        "Include README with install, configuration, and run instructions plus a .env.example template (no real secrets).",
+        "Reference at least one NVIDIA open model (e.g. Nemotron) and Nebius Token Factory / Cloud in code.",
+        "Attach a working demo link and a ~3 minute walkthrough video.",
+      ],
+      deadline: "2026-12-31T23:59:00Z",
+      tracks: ALL_TRACKS,
+      profileId: DEFAULT_REQUIREMENT_PROFILE.id,
+      status: "OPEN",
+      isSample: true,
+      createdAt: ts,
+      updatedAt: ts,
+    },
+    {
+      id: "hack_oss_readiness_sprint",
+      slug: "oss-readiness-sprint",
+      name: "Open-Source Readiness Sprint",
+      tagline: "Pre-release audit checklist for public libraries, developer tools, and templates.",
+      organizerName: "NEMO-JUDGE Demo Org",
+      platform: "CUSTOM",
+      description:
+        "General-purpose example evaluation session focused on licensing, documentation, dependency hygiene, tests, and CI workflows.",
+      guidelines: [
+        "Public source repository with a valid OSI-approved license file.",
+        "Clear README covering setup, usage, and architecture.",
+        "Documented environment variables without committed secrets.",
+        "Include a dependency manifest, lockfile, automated tests, and CI workflow.",
+      ],
+      deadline: "2027-01-31T23:59:00Z",
+      tracks: ["CODING_AGENTIC_ENGINEERING", "BEST_APPS_AGENTS"],
+      profileId: OSS_READINESS_PROFILE.id,
+      status: "OPEN",
+      isSample: true,
+      createdAt: ts,
+      updatedAt: ts,
+    },
+  ];
+}

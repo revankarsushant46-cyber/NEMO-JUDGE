@@ -4,8 +4,8 @@
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { AuditTrailEntry, ReproducibilityJob, RequirementProfile, Rubric, Submission } from "@/types";
-import { ALL_PROFILES, DEFAULT_REQUIREMENT_PROFILE, DEFAULT_RUBRIC, createDemoSubmissions } from "./profiles";
+import { AuditTrailEntry, Hackathon, ReproducibilityJob, RequirementProfile, Rubric, Submission } from "@/types";
+import { ALL_PROFILES, DEFAULT_REQUIREMENT_PROFILE, DEFAULT_RUBRIC, createDemoSubmissions, createSeedHackathons } from "./profiles";
 
 const STORE_VERSION = 2;
 
@@ -16,6 +16,7 @@ const STORE_PATH = path.join(DATA_DIR, "store.json");
 
 export interface DatabaseSchema {
   version: number;
+  hackathons: Hackathon[];
   submissions: Submission[];
   requirementProfiles: RequirementProfile[];
   rubrics: Rubric[];
@@ -26,6 +27,7 @@ export interface DatabaseSchema {
 function seed(): DatabaseSchema {
   return {
     version: STORE_VERSION,
+    hackathons: createSeedHackathons(),
     submissions: createDemoSubmissions(),
     requirementProfiles: ALL_PROFILES,
     rubrics: [DEFAULT_RUBRIC],
@@ -76,6 +78,11 @@ export function getDatabase(): DatabaseSchema {
       if (parsed?.version === STORE_VERSION) {
         // Add profiles introduced after the store was created, without touching existing versions.
         for (const p of ALL_PROFILES) if (!parsed.requirementProfiles.some((x: RequirementProfile) => x.id === p.id)) parsed.requirementProfiles.push(p);
+        // Backfill hackathons array non-destructively for existing store.json files.
+        if (!Array.isArray(parsed.hackathons)) {
+          parsed.hackathons = createSeedHackathons();
+          writeAtomic(parsed);
+        }
         return parsed;
       }
       console.warn("store.json has an older schema; reseeding.");
@@ -100,10 +107,55 @@ export function getSubmissionById(id: string): Submission | undefined {
   return getDatabase().submissions.find((s) => s.id === id);
 }
 
-export function findSubmissionByRepo(owner: string, repo: string): Submission | undefined {
+export function findSubmissionByRepo(owner: string, repo: string, hackathonId?: string): Submission | undefined {
   return getDatabase().submissions.find(
-    (s) => !s.isDemo && s.owner.toLowerCase() === owner.toLowerCase() && s.repo.toLowerCase() === repo.toLowerCase()
+    (s) =>
+      !s.isDemo &&
+      s.owner.toLowerCase() === owner.toLowerCase() &&
+      s.repo.toLowerCase() === repo.toLowerCase() &&
+      (hackathonId ? s.hackathonId === hackathonId : true)
   );
+}
+
+export function getHackathons(): Hackathon[] {
+  return getDatabase().hackathons;
+}
+
+export function getHackathonById(id: string): Hackathon | undefined {
+  return getDatabase().hackathons.find((h) => h.id === id || h.slug === id);
+}
+
+export function createHackathon(input: Omit<Hackathon, "id" | "createdAt" | "updatedAt">): Hackathon {
+  const db = getDatabase();
+  const now = new Date().toISOString();
+  const created: Hackathon = {
+    ...input,
+    id: `hack_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    createdAt: now,
+    updatedAt: now,
+  };
+  db.hackathons.unshift(created);
+  saveDatabase(db);
+  return created;
+}
+
+export function updateHackathon(id: string, fn: (h: Hackathon) => void): Hackathon | null {
+  const db = getDatabase();
+  const h = db.hackathons.find((x) => x.id === id);
+  if (!h) return null;
+  fn(h);
+  h.updatedAt = new Date().toISOString();
+  saveDatabase(db);
+  return h;
+}
+
+export function deleteHackathon(id: string): boolean {
+  const db = getDatabase();
+  const idx = db.hackathons.findIndex((h) => h.id === id);
+  if (idx === -1) return false;
+  db.hackathons.splice(idx, 1);
+  saveDatabase(db);
+  return true;
 }
 
 export function createSubmission(sub: Omit<Submission, "id" | "createdAt" | "updatedAt">): Submission {

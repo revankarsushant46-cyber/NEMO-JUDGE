@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ExternalLink, FlaskConical, FolderGit2, Gavel, LayoutDashboard, ListChecks, Menu, Scale, Search, Settings, Trophy, X } from "lucide-react";
+import { Code2, ExternalLink, FlaskConical, FolderGit2, Gavel, LayoutDashboard, ListChecks, Menu, Scale, Search, Settings, Trophy, X } from "lucide-react";
 import { cn } from "./ui";
 import { CommandPalette } from "./CommandPalette";
 
@@ -12,9 +12,10 @@ const NAV_GROUPS = [
     label: "Workspace",
     items: [
       { name: "Overview", href: "/overview", icon: LayoutDashboard },
+      { name: "Hackathons", href: "/hackathons", icon: Trophy },
       { name: "Submissions", href: "/submissions", icon: FolderGit2 },
       { name: "Evaluation Workbench", href: "/evaluation", icon: Gavel },
-      { name: "Leaderboard", href: "/leaderboard", icon: Trophy },
+      { name: "Leaderboard", href: "/leaderboard", icon: Scale },
       { name: "Reproducibility Lab", href: "/reproducibility", icon: FlaskConical },
     ],
   },
@@ -91,8 +92,22 @@ function Workspace() {
             Live
           </span>
         </div>
-        <div className="mt-1 text-[12.5px] font-medium text-ink">Local workspace</div>
-        <div className="text-2xs text-muted">Single-user · no sign-in yet</div>
+        <div className="mt-1 text-[12.5px] font-medium text-ink">Organizer Dashboard</div>
+        <div className="text-2xs text-muted">Multi-hackathon · SaaS modes</div>
+        <div className="mt-2.5 flex flex-wrap gap-1.5">
+          <Link
+            href="/participant"
+            className="inline-flex items-center gap-1 rounded-md border border-line bg-elevated px-2 py-1 text-[11px] font-medium text-muted transition-colors hover:border-accent/40 hover:text-ink"
+          >
+            <Code2 className="h-3 w-3" /> Participant
+          </Link>
+          <Link
+            href="/login"
+            className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-[11px] text-faint transition-colors hover:border-line-strong hover:text-ink"
+          >
+            Switch role
+          </Link>
+        </div>
       </div>
       <div className="flex items-center justify-between px-1 text-[11px] text-faint">
         <a

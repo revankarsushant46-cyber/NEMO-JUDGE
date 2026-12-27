@@ -61,6 +61,48 @@ export const TRACK_LABELS: Record<HackathonTrack, string> = {
 
 export const ALL_TRACKS = Object.keys(TRACK_LABELS) as HackathonTrack[];
 
+/** Supported hackathon registration / hosting platforms. */
+export type HackathonPlatform = "CUSTOM" | "DEVPOST" | "DORAHACKS" | "DEVFOLIO" | "MLH" | "LUMA";
+
+export const HACKATHON_PLATFORM_LABELS: Record<HackathonPlatform, string> = {
+  CUSTOM: "Custom / Manual",
+  DEVPOST: "Devpost",
+  DORAHACKS: "DoraHacks",
+  DEVFOLIO: "Devfolio",
+  MLH: "MLH",
+  LUMA: "Luma",
+};
+
+export const ALL_PLATFORMS = Object.keys(HACKATHON_PLATFORM_LABELS) as HackathonPlatform[];
+
+export interface Hackathon {
+  id: string;
+  slug: string;
+  name: string;
+  tagline: string;
+  organizerName: string;
+  platform: HackathonPlatform;
+  platformUrl?: string;
+  description: string;
+  guidelines: string[];
+  deadline?: string;
+  tracks: HackathonTrack[];
+  profileId: string;
+  status: "OPEN" | "JUDGING" | "CLOSED";
+  /** True for seeded example events so demo data stays clearly labeled. */
+  isSample?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ConnectedAccount {
+  provider: "GITHUB" | "DEVPOST" | "DORAHACKS" | "DEVFOLIO" | "MLH" | "LUMA";
+  handle: string;
+  url?: string;
+  mode: "verified-public" | "profile-link" | "oauth";
+  connectedAt: string;
+}
+
 /** A piece of evidence the system actually collected from the repository or submission. */
 export interface EvidenceRecord {
   id: string;
@@ -246,6 +288,12 @@ export interface Submission {
   track: HackathonTrack;
   /** Requirement profile used for audits. Defaults to the hackathon profile. */
   profileId?: string;
+  /** Optional registered hackathon this submission belongs to. */
+  hackathonId?: string;
+  teamName?: string;
+  submittedByEmail?: string;
+  submittedVia?: HackathonPlatform;
+  externalSubmissionUrl?: string;
   claimedTechnologies: string[];
   demoUrl?: string;
   videoUrl?: string;

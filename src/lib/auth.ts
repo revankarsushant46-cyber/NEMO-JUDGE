@@ -5,10 +5,11 @@
 import crypto from "crypto";
 import { safeEqual } from "./security";
 
-export type UserRole = "viewer" | "judge" | "organizer";
+export type UserRole = "viewer" | "participant" | "judge" | "organizer";
 
 export const ROLE_RANK: Record<UserRole, number> = {
   viewer: 1,
+  participant: 1,
   judge: 2,
   organizer: 3,
 };
@@ -16,10 +17,12 @@ export const ROLE_RANK: Record<UserRole, number> = {
 export interface SessionPayload {
   sub: string;
   role: UserRole;
+  displayName?: string;
   exp: number;
 }
 
 export const SESSION_COOKIE_NAME = "nemo_session";
+export const WORKSPACE_COOKIE_NAME = "nemo_workspace_mode";
 
 function getSecret(): string | null {
   const s = process.env.NEMO_AUTH_SECRET?.trim();
@@ -37,6 +40,7 @@ export function signSession(payload: Omit<SessionPayload, "exp">, ttlSeconds = 6
   const full: SessionPayload = {
     sub: payload.sub,
     role: payload.role,
+    displayName: payload.displayName,
     exp: Math.floor(now / 1000) + ttlSeconds,
   };
   const body = Buffer.from(JSON.stringify(full)).toString("base64url");

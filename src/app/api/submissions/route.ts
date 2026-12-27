@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getSubmissions, createSubmission, findSubmissionByRepo } from "@/lib/db";
 import { parseGithubUrl, fetchRepoMetadata, GithubError } from "@/lib/github";
-import { ALL_TRACKS, HackathonTrack } from "@/types";
+import { ALL_PLATFORMS, ALL_TRACKS, HackathonPlatform, HackathonTrack } from "@/types";
 import { checkRateLimit, clientIp, rateLimitMessage } from "@/lib/rate-limit";
 import { verifySameOrigin } from "@/lib/security";
 
@@ -23,15 +23,22 @@ const CreateSchema = z.object({
   videoUrl: httpUrl,
   claimedTechnologies: z.array(z.string().trim().max(60)).max(20).optional(),
   profileId: z.enum(["prof_nebius_nvidia_2026", "prof_oss_readiness"]).optional(),
+  hackathonId: z.string().trim().max(80).optional(),
+  teamName: z.string().trim().max(120).optional(),
+  submittedByEmail: z.string().trim().email().max(160).optional().or(z.literal("").transform(() => undefined)),
+  submittedVia: z.enum(ALL_PLATFORMS as [HackathonPlatform, ...HackathonPlatform[]]).optional(),
+  externalSubmissionUrl: httpUrl,
 });
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const track = searchParams.get("track");
   const status = searchParams.get("status");
+  const hackathonId = searchParams.get("hackathonId");
   const search = searchParams.get("search")?.toLowerCase();
 
   let submissions = getSubmissions();
+  if (hackathonId && hackathonId !== "ALL") submissions = submissions.filter((s) => s.hackathonId === hackathonId);
   if (track && track !== "ALL") submissions = submissions.filter((s) => s.track === track);
   if (status && status !== "ALL") submissions = submissions.filter((s) => s.auditStatus === status);
   if (search) {
@@ -78,6 +85,11 @@ export async function POST(req: NextRequest) {
       defaultBranch: parsed.branch || meta.defaultBranch,
       track: input.data.track,
       profileId: input.data.profileId,
+      hackathonId: input.data.hackathonId,
+      teamName: input.data.teamName,
+      submittedByEmail: input.data.submittedByEmail,
+      submittedVia: input.data.submittedVia,
+      externalSubmissionUrl: input.data.externalSubmissionUrl,
       claimedTechnologies: input.data.claimedTechnologies || [],
       demoUrl: input.data.demoUrl,
       videoUrl: input.data.videoUrl,
