@@ -271,22 +271,22 @@ export async function consumeJudgePinAsync(hackathonId: string, codeHash: string
       (
         SELECT jsonb_agg(
           CASE
-            WHEN elem->>'codeHash' = ${codeHash}
+            WHEN elem->>'codeHash' = ${codeHash}::text
                  AND (elem->>'usedAt') IS NULL
                  AND (elem->>'expiresAt')::timestamptz > ${nowIso}::timestamptz
-            THEN elem || jsonb_build_object('usedAt', ${nowIso}, 'usedBy', ${usedBy})
+            THEN elem || jsonb_build_object('usedAt', ${nowIso}::text, 'usedBy', ${usedBy}::text)
             ELSE elem
           END
         )
         FROM jsonb_array_elements(COALESCE(data->'judgeCodes', '[]'::jsonb)) AS elem
       )
     ),
-    updated_at = ${nowIso}
-    WHERE id = ${hackathonId}
+    updated_at = ${nowIso}::timestamptz
+    WHERE id = ${hackathonId}::text
       AND EXISTS (
         SELECT 1
         FROM jsonb_array_elements(COALESCE(data->'judgeCodes', '[]'::jsonb)) AS elem
-        WHERE elem->>'codeHash' = ${codeHash}
+        WHERE elem->>'codeHash' = ${codeHash}::text
           AND (elem->>'usedAt') IS NULL
           AND (elem->>'expiresAt')::timestamptz > ${nowIso}::timestamptz
       )
