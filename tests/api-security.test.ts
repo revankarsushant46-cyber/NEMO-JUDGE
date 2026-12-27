@@ -158,4 +158,32 @@ describe("API key security & anti-bypass guards", () => {
     expect(unsafe.isConfigured).toBe(false);
     expect(unsafe.configError).toMatch(/HTTPS/);
   });
+
+  it("disables hidden reasoning tokens on NVIDIA Build so JSON audits do not time out", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        bodies.push(JSON.parse(String(init?.body || "{}")));
+        return new Response(
+          JSON.stringify({
+            id: "chatcmpl-test",
+            choices: [{ message: { content: "READY" }, finish_reason: "stop" }],
+            usage: { total_tokens: 12 },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      })
+    );
+
+    const { testNebiusConnection } = await import("@/lib/nebius-nemotron");
+    process.env.NVIDIA_API_KEY = "nvapi-real-looking-test-key-12345";
+    await testNebiusConnection();
+    expect(bodies[0].chat_template_kwargs).toEqual({ enable_thinking: false });
+
+    delete process.env.NVIDIA_API_KEY;
+    process.env.NEBIUS_API_KEY = "synthetic-nebius-key-12345";
+    await testNebiusConnection();
+    expect(bodies[1].chat_template_kwargs).toBeUndefined();
+  });
 });

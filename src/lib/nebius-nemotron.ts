@@ -262,7 +262,12 @@ interface CallResult {
   error?: string;
 }
 
-async function callChat(config: NebiusConfig, messages: { role: string; content: string }[], useJsonMode: boolean): Promise<CallResult> {
+async function callChat(
+  config: NebiusConfig,
+  messages: { role: string; content: string }[],
+  useJsonMode: boolean,
+  disableThinking = config.provider === "nvidia-build"
+): Promise<CallResult> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), AI_LIMITS.timeoutMs);
   try {
@@ -275,6 +280,7 @@ async function callChat(config: NebiusConfig, messages: { role: string; content:
         temperature: 0.1,
         max_tokens: AI_LIMITS.maxOutputTokens,
         ...(useJsonMode ? { response_format: { type: "json_object" } } : {}),
+        ...(disableThinking ? { chat_template_kwargs: { enable_thinking: false } } : {}),
       }),
       signal: controller.signal,
     });
@@ -283,7 +289,15 @@ async function callChat(config: NebiusConfig, messages: { role: string; content:
       return { ok: false, error: `Provider returned HTTP ${res.status}: ${body}` };
     }
     const data = await res.json();
-    return { ok: true, content: data.choices?.[0]?.message?.content ?? "", responseId: data.id, usage: data.usage };
+    const content = data.choices?.[0]?.message?.content ?? "";
+    const finishReason = data.choices?.[0]?.finish_reason;
+    if (!content.trim() && finishReason === "length") {
+      return {
+        ok: false,
+        error: "Model exhausted max_tokens before emitting JSON content (reasoning output consumed budget).",
+      };
+    }
+    return { ok: true, content, responseId: data.id, usage: data.usage };
   } catch (err: any) {
     const msg = err?.name === "AbortError" ? `Timed out after ${AI_LIMITS.timeoutMs / 1000}s` : redactSecrets(String(err?.message || err), config.apiKey);
     return { ok: false, error: msg };
@@ -341,16 +355,21 @@ export async function runNemotronAnalysis(params: {
 
   const started = Date.now();
   let useJsonMode = true;
+  let disableThinking = config.provider === "nvidia-build";
   let lastError = "";
   for (let attempt = 0; attempt < AI_LIMITS.maxCalls; attempt++) {
     record.callCount++;
-    const res = await callChat(config, messages, useJsonMode);
+    const res = await callChat(config, messages, useJsonMode, disableThinking);
     record.latencyMs = Date.now() - started;
     if (!res.ok) {
       lastError = res.error || "Unknown provider error";
-      // Some models reject response_format; retry once without it.
+      // Some models reject response_format or chat_template_kwargs; retry once without them.
       if (useJsonMode && /response_format|json_object/i.test(lastError)) {
         useJsonMode = false;
+        continue;
+      }
+      if (disableThinking && /chat_template_kwargs|enable_thinking/i.test(lastError)) {
+        disableThinking = false;
         continue;
       }
       record.status = "FAILED";
