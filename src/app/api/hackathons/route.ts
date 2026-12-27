@@ -9,6 +9,7 @@ import {
   isSecureRequest,
   PORTAL_COOKIE_NAME,
   signPortalSession,
+  verifyPortalSession,
 } from "@/lib/auth";
 import { ALL_PLATFORMS, ALL_TRACKS, HackathonPlatform, HackathonTrack } from "@/types";
 import { verifySameOrigin } from "@/lib/security";
@@ -122,9 +123,14 @@ export async function POST(req: NextRequest) {
   });
 
   const { organizerSecretHash: _s, judgeCodes: _j, ...publicHack } = created;
+  const prev = verifyPortalSession(req.cookies.get(PORTAL_COOKIE_NAME)?.value);
+  const allowedHackathonIds = Array.from(
+    new Set([created.id, ...(prev?.allowedHackathonIds || []), ...(prev?.hackathonId ? [prev.hackathonId] : [])])
+  );
   const portalToken = signPortalSession({
     role: "organizer",
     hackathonId: created.id,
+    allowedHackathonIds,
     displayName: parsed.data.organizerName,
   });
 

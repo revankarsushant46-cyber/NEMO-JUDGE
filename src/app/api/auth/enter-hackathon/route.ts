@@ -7,6 +7,7 @@ import {
   PORTAL_COOKIE_NAME,
   signPortalSession,
   verifyAccessSecret,
+  verifyPortalSession,
 } from "@/lib/auth";
 import { verifySameOrigin } from "@/lib/security";
 
@@ -71,9 +72,14 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const prev = verifyPortalSession(req.cookies.get(PORTAL_COOKIE_NAME)?.value);
+  const allowedHackathonIds = Array.from(
+    new Set([h.id, ...(prev?.allowedHackathonIds || []), ...(prev?.hackathonId ? [prev.hackathonId] : [])])
+  );
   const token = signPortalSession({
     role: grantedRole,
     hackathonId: h.id,
+    allowedHackathonIds,
     displayName: parsed.data.displayName,
   });
 

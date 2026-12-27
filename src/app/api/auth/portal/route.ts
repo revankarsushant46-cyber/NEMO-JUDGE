@@ -1,22 +1,44 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getHackathonById } from "@/lib/db";
+import { getHackathonById, getHackathons } from "@/lib/db";
 import { isPastDeadline, PORTAL_COOKIE_NAME, verifyPortalSession } from "@/lib/auth";
 import { verifySameOrigin } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 
+const DEFAULT_DEMO_ID = "hack_nebius_nvidia_2026";
+
 export async function GET(req: NextRequest) {
   const session = verifyPortalSession(req.cookies.get(PORTAL_COOKIE_NAME)?.value);
-  if (!session) {
-    return NextResponse.json({ active: false, session: null, hackathon: null });
-  }
-  const h = session.hackathonId ? getHackathonById(session.hackathonId) : undefined;
+  const all = getHackathons();
+
+  // Always include the default Nebius x NVIDIA demo hackathon for showcase.
+  const allowedIds = Array.from(
+    new Set([
+      ...(session?.allowedHackathonIds || []),
+      ...(session?.hackathonId ? [session.hackathonId] : []),
+      DEFAULT_DEMO_ID,
+    ])
+  );
+
+  const joined = allowedIds
+    .map((id) => all.find((h) => h.id === id))
+    .filter((h): h is NonNullable<typeof h> => Boolean(h))
+    .map((h) => ({
+      id: h.id,
+      name: h.name,
+      platform: h.platform,
+      isSample: Boolean(h.isSample),
+      deadlinePassed: isPastDeadline(h.deadline),
+    }));
+
+  const activeId = session?.hackathonId || DEFAULT_DEMO_ID;
+  const h = getHackathonById(activeId) || all.find((x) => x.id === DEFAULT_DEMO_ID);
   const publicHack = h
     ? {
         id: h.id,
         name: h.name,
         organizerName: h.organizerName,
-        hackathonCode: session.role === "organizer" ? h.hackathonCode : undefined,
+        hackathonCode: session?.role === "organizer" || h.id === DEFAULT_DEMO_ID ? h.hackathonCode : undefined,
         platform: h.platform,
         platformUrl: h.platformUrl,
         mode: h.mode,
@@ -27,14 +49,22 @@ export async function GET(req: NextRequest) {
     : null;
 
   return NextResponse.json({
-    active: true,
-    session: {
-      role: session.role,
-      displayName: session.displayName,
-      hackathonId: session.hackathonId,
-      linkedEmail: session.linkedEmail,
-    },
+    active: Boolean(session),
+    isDefaultDemo: !session,
+    session: session
+      ? {
+          role: session.role,
+          displayName: session.displayName,
+          hackathonId: activeId,
+          linkedEmail: session.linkedEmail,
+        }
+      : {
+          role: "organizer",
+          displayName: "Demo Showcase",
+          hackathonId: DEFAULT_DEMO_ID,
+        },
     hackathon: publicHack,
+    joinedHackathons: joined,
   });
 }
 

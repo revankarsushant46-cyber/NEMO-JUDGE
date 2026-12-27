@@ -245,6 +245,7 @@ export function createDemoSubmissions(): Submission[] {
       defaultBranch: "main",
       analyzedCommit: "0000000000000000000000000000000000000000",
       track: "BEST_APPS_AGENTS",
+      hackathonId: "hack_nebius_nvidia_2026",
       claimedTechnologies: ["Nemotron", "Nebius Token Factory", "Python", "FastAPI"],
       demoUrl: "https://example.com/ledgerlens-demo",
       licenseName: "MIT License",

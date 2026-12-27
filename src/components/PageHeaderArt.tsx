@@ -4,6 +4,7 @@ export type HeaderArtVariant =
   | "overview"
   | "submissions"
   | "evaluation"
+  | "leaderboard"
   | "reproducibility"
   | "requirements"
   | "settings";
@@ -26,6 +27,7 @@ export function PageHeaderArt({ variant }: { variant: HeaderArtVariant }) {
         {variant === "overview" && <OverviewArt />}
         {variant === "submissions" && <SubmissionsArt />}
         {variant === "evaluation" && <EvaluationArt />}
+        {variant === "leaderboard" && <LeaderboardArt />}
         {variant === "reproducibility" && <ReproducibilityArt />}
         {variant === "requirements" && <RequirementsArt />}
         {variant === "settings" && <SettingsArt />}
@@ -153,6 +155,59 @@ function EvaluationArt() {
         <circle cx="334" cy="160" r="5" fill="#070907" stroke="#C2F04A" strokeWidth="2" />
         <circle cx="260" cy="236" r="5" fill="#070907" stroke="#C2F04A" strokeWidth="2" />
         <circle cx="184" cy="160" r="5" fill="#070907" stroke="#C2F04A" strokeWidth="2" />
+      </g>
+    </svg>
+  );
+}
+
+/* Leaderboard: stepped 3-tier podium columns, rising rank trajectory & crest arc */
+function LeaderboardArt() {
+  return (
+    <svg width="440" height="320" viewBox="0 0 440 320" fill="none" className="drop-shadow-[0_0_20px_rgba(194,240,74,0.34)]">
+      <g strokeLinecap="round" strokeLinejoin="round">
+        {/* Baseline & tier grid rails */}
+        <line x1="60" y1="262" x2="410" y2="262" stroke="#C2F04A" strokeOpacity="0.24" strokeWidth="1.4" />
+        <line x1="90" y1="210" x2="400" y2="210" stroke="#9AA396" strokeOpacity="0.1" strokeDasharray="4 7" />
+        <line x1="120" y1="158" x2="400" y2="158" stroke="#9AA396" strokeOpacity="0.1" strokeDasharray="4 7" />
+        <line x1="150" y1="106" x2="400" y2="106" stroke="#9AA396" strokeOpacity="0.08" strokeDasharray="4 7" />
+
+        {/* Glowing crest laurel arc behind #1 podium */}
+        <path d="M 188 188 A 92 92 0 1 1 356 188" stroke="#C2F04A" strokeOpacity="0.18" strokeDasharray="3 6" strokeWidth="1.2" />
+        <path d="M 212 160 A 64 64 0 0 1 332 160" stroke="#A898E8" strokeOpacity="0.28" strokeWidth="1.4" />
+
+        {/* #2 podium column */}
+        <rect x="132" y="168" width="66" height="94" rx="6" fill="#A898E8" fillOpacity="0.06" stroke="#A898E8" strokeOpacity="0.58" strokeWidth="1.6" />
+        <line x1="148" y1="186" x2="182" y2="186" stroke="#A898E8" strokeOpacity="0.45" strokeWidth="1.6" />
+        <text x="165" y="220" textAnchor="middle" fill="#A898E8" fillOpacity="0.65" fontSize="22" fontFamily="monospace" fontWeight="600">2</text>
+
+        {/* #1 podium column (center hero) */}
+        <rect x="218" y="114" width="78" height="148" rx="7" fill="#C2F04A" fillOpacity="0.08" stroke="#C2F04A" strokeOpacity="0.88" strokeWidth="2" />
+        <line x1="236" y1="134" x2="278" y2="134" stroke="#C2F04A" strokeOpacity="0.6" strokeWidth="2" />
+        <text x="257" y="190" textAnchor="middle" fill="#C2F04A" fillOpacity="0.9" fontSize="30" fontFamily="monospace" fontWeight="700">1</text>
+
+        {/* #3 podium column */}
+        <rect x="316" y="194" width="66" height="68" rx="6" fill="#C2F04A" fillOpacity="0.03" stroke="#C2F04A" strokeOpacity="0.34" strokeWidth="1.4" />
+        <text x="349" y="236" textAnchor="middle" fill="#9AA396" fillOpacity="0.55" fontSize="20" fontFamily="monospace" fontWeight="600">3</text>
+
+        {/* Geometric crown wireframe above #1 */}
+        <path
+          d="M 237 94 L 241 72 L 257 84 L 273 72 L 277 94 Z"
+          fill="#C2F04A"
+          fillOpacity="0.14"
+          stroke="#C2F04A"
+          strokeOpacity="0.88"
+          strokeWidth="1.7"
+        />
+        <circle cx="241" cy="70" r="2.8" fill="#C2F04A" fillOpacity="0.9" />
+        <circle cx="257" cy="62" r="3.4" fill="#C2F04A" />
+        <circle cx="273" cy="70" r="2.8" fill="#C2F04A" fillOpacity="0.9" />
+        <line x1="257" y1="66" x2="257" y2="82" stroke="#C2F04A" strokeOpacity="0.45" strokeDasharray="2 3" />
+
+        {/* Rising momentum trajectory line */}
+        <path d="M 88 238 L 165 154 L 257 98 L 349 178" stroke="#C2F04A" strokeOpacity="0.42" strokeWidth="1.5" strokeDasharray="4 4" />
+        <circle cx="88" cy="238" r="3.5" fill="#070907" stroke="#A898E8" strokeWidth="1.6" />
+        <circle cx="165" cy="154" r="4" fill="#070907" stroke="#A898E8" strokeWidth="1.8" />
+        <circle cx="349" cy="178" r="3.5" fill="#070907" stroke="#C2F04A" strokeOpacity="0.6" strokeWidth="1.6" />
       </g>
     </svg>
   );

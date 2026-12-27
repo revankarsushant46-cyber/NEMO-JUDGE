@@ -78,7 +78,7 @@ export default function LeaderboardPage() {
   return (
     <div className="pb-16">
       <PageHeader
-        art="evaluation"
+        art="leaderboard"
         eyebrow={
           <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-accent">
             <Trophy className="h-3.5 w-3.5" /> Cohort Ranking

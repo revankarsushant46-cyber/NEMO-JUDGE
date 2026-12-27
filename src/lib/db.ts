@@ -113,6 +113,12 @@ export function getDatabase(): DatabaseSchema {
             }
           }
         }
+        // Keep the demo showcase submission linked to the default Nebius x NVIDIA hackathon.
+        const demoSub = parsed.submissions?.find((s: Submission) => s.id === "sub_demo_ledgerlens");
+        if (demoSub && !demoSub.hackathonId) {
+          demoSub.hackathonId = "hack_nebius_nvidia_2026";
+          migrated = true;
+        }
         if (migrated) writeAtomic(parsed);
         return parsed;
       }

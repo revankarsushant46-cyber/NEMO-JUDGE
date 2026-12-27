@@ -89,6 +89,8 @@ export const PORTAL_COOKIE_NAME = "nemo_portal";
 export interface PortalSession {
   role: "participant" | "judge" | "organizer";
   hackathonId?: string;
+  /** Multiple hackathons accessible in this judge/organizer session. */
+  allowedHackathonIds?: string[];
   displayName: string;
   linkedEmail?: string;
   exp: number;
@@ -140,6 +142,7 @@ export function signPortalSession(payload: Omit<PortalSession, "exp">, ttlSecond
   const full: PortalSession = {
     role: payload.role,
     hackathonId: payload.hackathonId,
+    allowedHackathonIds: payload.allowedHackathonIds,
     displayName: payload.displayName,
     linkedEmail: payload.linkedEmail,
     exp: Math.floor(now / 1000) + ttlSeconds,

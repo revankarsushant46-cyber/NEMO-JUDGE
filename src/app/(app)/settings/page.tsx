@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Activity, Bot, CheckCircle2, Github, LifeBuoy, Server, ShieldCheck, UserRound, XCircle } from "lucide-react";
+import { Activity, Bot, CheckCircle2, Github, KeyRound, LifeBuoy, Server, ShieldCheck, UserRound, XCircle } from "lucide-react";
 import { fetchJson } from "@/lib/format";
-import { Badge, Button, CopyButton, ErrorState, PageHeader, Section, Skeleton, useReviewerName, useToast } from "@/components/ui";
+import { Badge, Button, CopyButton, ErrorState, Modal, PageHeader, Section, Skeleton, useReviewerName, useToast } from "@/components/ui";
 
 type Health = {
   ok: boolean;
@@ -33,20 +33,67 @@ export default function SettingsPage() {
   const [testing, setTesting] = useState(false);
   const [test, setTest] = useState<TestResult | null>(null);
   const [reviewer, setReviewer] = useReviewerName();
+  const [portal, setPortal] = useState<{
+    active: boolean;
+    session: { role: string; displayName: string; hackathonId?: string } | null;
+    hackathon: { id: string; name: string; hackathonCode?: string; isSample?: boolean } | null;
+  } | null>(null);
+  const [accessOpen, setAccessOpen] = useState(false);
+  const [codes, setCodes] = useState<{ hint: string; label?: string; status: string; usedBy?: string; expiresAt?: string }[]>([]);
+  const [pinLabel, setPinLabel] = useState("");
+  const [newPin, setNewPin] = useState<string | null>(null);
+  const [issuing, setIssuing] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [s, h] = await Promise.all([
+      const [s, h, p] = await Promise.all([
         fetchJson<Status>("/api/ai/status"),
         fetchJson<Health>("/api/health").catch(() => null),
+        fetchJson<any>("/api/auth/portal").catch(() => null),
       ]);
       setStatus(s);
       setHealth(h);
+      setPortal(p);
     } catch (err: any) {
       setError(err.message);
     }
   }, []);
+
+  async function openJudgeAccess() {
+    setAccessOpen(true);
+    setNewPin(null);
+    try {
+      const r = await fetch("/api/auth/judge-code");
+      if (r.ok) {
+        const d = await r.json();
+        setCodes(d.codes || []);
+      }
+    } catch {}
+  }
+
+  async function generatePin() {
+    setIssuing(true);
+    try {
+      const r = await fetch("/api/auth/judge-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ label: pinLabel.trim() || undefined }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        toast(d.error || "Sign in with your Organizer Master Secret to issue Judge PINs.", "bad");
+        return;
+      }
+      setNewPin(d.oneTimePin);
+      setPinLabel("");
+      toast("One-time Judge PIN generated.", "ok");
+      const list = await fetch("/api/auth/judge-code");
+      if (list.ok) setCodes((await list.json()).codes || []);
+    } finally {
+      setIssuing(false);
+    }
+  }
   useEffect(() => {
     load();
   }, [load]);
@@ -192,6 +239,41 @@ export default function SettingsPage() {
               </dl>
             </Section>
 
+            <Section
+              title={
+                <span className="inline-flex items-center gap-1.5">
+                  <KeyRound className="h-4 w-4 text-accent" /> 2-Step Judge Access Control
+                </span>
+              }
+            >
+              <dl className="px-4 py-2">
+                <Row label="Active event">
+                  <span className="font-medium text-ink">{portal?.hackathon?.name || "Nebius x NVIDIA Global AI Hackathon 2026"}</span>
+                </Row>
+                <Row label="Hackathon Code">
+                  <span className="inline-flex items-center gap-2">
+                    <code className="mono rounded bg-subtle px-2.5 py-0.5 text-[13px] font-semibold text-accent">
+                      {portal?.hackathon?.hackathonCode || "—"}
+                    </code>
+                    {portal?.hackathon?.hackathonCode && <CopyButton value={portal.hackathon.hackathonCode} label="Copy" />}
+                  </span>
+                </Row>
+                <Row label="Role">
+                  <Badge tone={portal?.session?.role === "organizer" ? "ok" : "neutral"}>
+                    {portal?.session?.role ? portal.session.role.toUpperCase() : "DEMO SHOWCASE"}
+                  </Badge>
+                </Row>
+              </dl>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3">
+                <span className="text-[12.5px] text-muted">
+                  Issue single-use Step-2 Judge PINs in a spacious full-screen window.
+                </span>
+                <Button variant="primary" onClick={openJudgeAccess}>
+                  <KeyRound className="h-3.5 w-3.5" /> Open Judge Access Manager
+                </Button>
+              </div>
+            </Section>
+
             <Section title={<span className="inline-flex items-center gap-1.5"><UserRound className="h-4 w-4 text-faint" /> Access & identity</span>}>
               <dl className="px-4 py-2">
                 <Row label="Authentication">Not implemented. This is a single local workspace; anyone with the URL can view and review.</Row>
@@ -225,6 +307,98 @@ export default function SettingsPage() {
           </>
         )}
       </div>
+
+      <Modal
+        open={accessOpen}
+        onClose={() => setAccessOpen(false)}
+        title="2-Step Judge Access Control"
+        size="xl"
+        footer={<Button variant="ghost" onClick={() => setAccessOpen(false)}>Close</Button>}
+      >
+        <div className="space-y-6">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="rounded-xl border border-line bg-page p-4">
+              <div className="label">Active Hackathon</div>
+              <div className="mt-1.5 text-[15px] font-semibold text-ink">
+                {portal?.hackathon?.name || "Nebius x NVIDIA Global AI Hackathon 2026"}
+              </div>
+              <div className="mt-1 text-2xs text-muted">
+                {portal?.hackathon?.isSample ? "Default demo showcase (Step-2 preview: DEMO-JUDGE)" : "Organizer-registered event"}
+              </div>
+            </div>
+            <div className="rounded-xl border border-accent/30 bg-page p-4">
+              <div className="label">Step 1 · Hackathon Code (reusable)</div>
+              <div className="mt-2 flex items-center justify-between gap-3">
+                <span className="font-mono text-[24px] font-semibold tracking-wider text-accent">
+                  {portal?.hackathon?.hackathonCode || "—"}
+                </span>
+                {portal?.hackathon?.hackathonCode && <CopyButton value={portal.hackathon.hackathonCode} label="Copy Code" />}
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-line bg-page/60 p-4 space-y-3">
+            <div className="label">Step 2 · Issue a One-Time Judge PIN</div>
+            <div className="flex flex-wrap gap-3">
+              <input
+                className="input min-w-[220px] flex-1"
+                placeholder="Judge name or label (optional, e.g. Dr. Mehta)"
+                value={pinLabel}
+                onChange={(e) => setPinLabel(e.target.value)}
+              />
+              <Button variant="primary" loading={issuing} onClick={generatePin}>
+                <KeyRound className="h-3.5 w-3.5" /> Generate One-Time PIN
+              </Button>
+            </div>
+            {newPin && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ok/40 bg-ok/10 px-4 py-3">
+                <div>
+                  <div className="text-[11px] font-medium uppercase tracking-wider text-ok">Share this PIN once (24h expiry)</div>
+                  <div className="font-mono text-[22px] font-semibold tracking-wider text-ok">{newPin}</div>
+                </div>
+                <CopyButton value={newPin} label="Copy PIN" />
+              </div>
+            )}
+            <p className="text-[12.5px] text-muted">
+              Each Step-2 PIN is stored as a SHA-256 hash only, expires after 24 hours, and invalidates immediately as soon as one judge signs in with it.
+            </p>
+          </div>
+
+          <div>
+            <div className="label mb-2">Issued Codes ({codes.length})</div>
+            {codes.length === 0 ? (
+              <p className="rounded-xl border border-line bg-page/40 px-4 py-5 text-center text-[13px] text-faint">
+                No one-time Judge PINs issued yet for this event.
+              </p>
+            ) : (
+              <div className="max-h-56 overflow-auto rounded-xl border border-line bg-page/40">
+                <table className="w-full text-left text-[12.5px]">
+                  <thead className="border-b border-line text-faint">
+                    <tr>
+                      <th className="px-4 py-2">Code Hint</th>
+                      <th className="px-4 py-2">Label</th>
+                      <th className="px-4 py-2">Used By</th>
+                      <th className="px-4 py-2 text-right">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {codes.map((c, i) => (
+                      <tr key={i}>
+                        <td className="px-4 py-2 font-mono text-ink">{c.hint}</td>
+                        <td className="px-4 py-2 text-muted">{c.label || "—"}</td>
+                        <td className="px-4 py-2 text-muted">{c.usedBy || "—"}</td>
+                        <td className="px-4 py-2 text-right">
+                          <Badge tone={c.status === "ACTIVE" ? "ok" : "neutral"}>{c.status}</Badge>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }
