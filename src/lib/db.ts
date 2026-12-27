@@ -84,10 +84,17 @@ export function getDatabase(): DatabaseSchema {
           parsed.hackathons = createSeedHackathons();
           migrated = true;
         } else {
-          // Ensure all 5 public-catalog hackathons exist and older entries have hackathonCode/judgeCodes/mode.
+          // Ensure all 5 public-catalog hackathons exist and keep canonical codes for seeded events.
+          const seeds = createSeedHackathons();
+          const seedById = new Map(seeds.map((s) => [s.id, s]));
           for (const h of parsed.hackathons) {
+            const canonical = seedById.get(h.id);
+            if (canonical && h.isSample && h.hackathonCode !== canonical.hackathonCode) {
+              h.hackathonCode = canonical.hackathonCode;
+              migrated = true;
+            }
             if (!h.hackathonCode) {
-              h.hackathonCode = `NEMO-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+              h.hackathonCode = canonical?.hackathonCode || `NEMO-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
               migrated = true;
             }
             if (!Array.isArray(h.judgeCodes)) {
@@ -99,7 +106,7 @@ export function getDatabase(): DatabaseSchema {
               migrated = true;
             }
           }
-          for (const seedHack of createSeedHackathons()) {
+          for (const seedHack of seeds) {
             if (!parsed.hackathons.some((x: Hackathon) => x.id === seedHack.id)) {
               parsed.hackathons.push(seedHack);
               migrated = true;

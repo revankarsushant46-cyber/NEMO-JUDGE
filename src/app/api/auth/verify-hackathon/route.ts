@@ -19,7 +19,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Enter a valid Hackathon Code (e.g. NEMO-7K4M)." }, { status: 400 });
   }
 
-  const h = getHackathonByCode(parsed.data.hackathonCode);
+  const normalized = parsed.data.hackathonCode.trim().toUpperCase();
+  if (normalized === "DEMO-JUDGE") {
+    return NextResponse.json(
+      { error: "DEMO-JUDGE is the Step-2 preview passcode. Enter Hackathon Code NEMO-NV26 in Step 1 first." },
+      { status: 400 }
+    );
+  }
+
+  const h = getHackathonByCode(normalized);
   if (!h) {
     return NextResponse.json({ error: "No hackathon matched that code. Check with your organizer." }, { status: 404 });
   }
