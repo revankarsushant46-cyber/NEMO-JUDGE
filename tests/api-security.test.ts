@@ -186,4 +186,15 @@ describe("API key security & anti-bypass guards", () => {
     await testNebiusConnection();
     expect(bodies[1].chat_template_kwargs).toBeUndefined();
   });
+
+  it("accepts more than 10 cited evidence_ids on rubric suggestions while still validating every ID", async () => {
+    const { AIResponseSchema } = await import("@/lib/nebius-nemotron");
+    const ids = Array.from({ length: 14 }, (_, i) => `EVD-${String(i + 1).padStart(3, "0")}`);
+    const parsed = AIResponseSchema.parse({
+      findings: [],
+      rubric_suggestions: [{ criterion_id: "RUB-01", suggested_points: 8, explanation: "Strong evidence.", evidence_ids: ids }],
+      overall_assessment: "Solid repo.",
+    });
+    expect(parsed.rubric_suggestions[0].evidence_ids).toHaveLength(14);
+  });
 });
