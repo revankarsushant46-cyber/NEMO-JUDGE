@@ -17,7 +17,7 @@ type Health = {
 };
 
 type Status = {
-  ai: { configured: boolean; baseUrl: string; model: string; promptVersion: string; limits: Record<string, number> };
+  ai: { configured: boolean; provider?: string; baseUrl: string; model: string; promptVersion: string; limits: Record<string, number> };
   github: { tokenConfigured: boolean };
   runner: { runnerConfigured: boolean; reason: string };
 };
@@ -88,7 +88,18 @@ export default function SettingsPage() {
         {!status && !error && <Skeleton className="h-48" />}
         {status && (
           <>
-            <Section title={<span className="inline-flex items-center gap-1.5"><Bot className="h-4 w-4 text-faint" /> AI provider · NVIDIA Nemotron on Nebius Token Factory</span>}>
+            <Section
+              title={
+                <span className="inline-flex items-center gap-1.5">
+                  <Bot className="h-4 w-4 text-faint" /> AI provider ·{" "}
+                  {status.ai.provider === "nvidia-build"
+                    ? "NVIDIA Nemotron on NVIDIA Build API"
+                    : status.ai.provider === "nebius-token-factory"
+                      ? "NVIDIA Nemotron on Nebius Token Factory"
+                      : "NVIDIA Build API / Nebius Token Factory"}
+                </span>
+              }
+            >
               <dl className="px-4 py-2">
                 <Row label="API key">
                   <Yes ok={status.ai.configured} yes="Configured (server-side)" no="Not configured" />
@@ -108,10 +119,10 @@ export default function SettingsPage() {
                 </Row>
               </dl>
               <div className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-3">
-                <Button onClick={runTest} loading={testing} disabled={!status.ai.configured} title={!status.ai.configured ? "Set NEBIUS_API_KEY on the server first." : undefined}>
+                <Button onClick={runTest} loading={testing} disabled={!status.ai.configured} title={!status.ai.configured ? "Set NVIDIA_API_KEY or NEBIUS_API_KEY on the server first." : undefined}>
                   Test connection
                 </Button>
-                {!status.ai.configured && <span className="text-[13px] text-muted">Set NEBIUS_API_KEY in the server environment to enable AI analysis.</span>}
+                {!status.ai.configured && <span className="text-[13px] text-muted">Set NVIDIA_API_KEY or NEBIUS_API_KEY in the server environment to enable AI analysis.</span>}
                 {test && (
                   <span className="text-[13px]">
                     {test.connected ? (

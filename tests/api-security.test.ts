@@ -151,7 +151,7 @@ describe("API key security & anti-bypass guards", () => {
     expect(cfg.isConfigured).toBe(true);
     expect(cfg.provider).toBe("nvidia-build");
     expect(cfg.baseUrl).toBe(DEFAULT_NVIDIA_BASE_URL);
-    expect(cfg.model).toBe("nvidia/nemotron-3.5-lightning-30b-a3b");
+    expect(cfg.model).toBe("nvidia/nemotron-3.5-super-vl-120b-a12b");
 
     process.env.NVIDIA_BASE_URL = "http://evil.example.com/v1";
     const unsafe = getNebiusConfig();
