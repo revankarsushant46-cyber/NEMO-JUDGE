@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Activity, Bot, CheckCircle2, Github, Server, UserRound, XCircle } from "lucide-react";
+import { Activity, Bot, CheckCircle2, Github, LifeBuoy, Server, ShieldCheck, UserRound, XCircle } from "lucide-react";
 import { fetchJson } from "@/lib/format";
 import { Badge, Button, CopyButton, ErrorState, PageHeader, Section, Skeleton, useReviewerName, useToast } from "@/components/ui";
 
@@ -198,6 +199,26 @@ export default function SettingsPage() {
                 <Row label="Reviewer name">
                   <input className="input max-w-xs" value={reviewer} onChange={(e) => setReviewer(e.target.value)} placeholder="Your name" />
                   <p className="mt-1 text-2xs text-muted">Stored in this browser only. It is self-declared and recorded as such in the audit trail.</p>
+                </Row>
+              </dl>
+            </Section>
+
+            <Section title={<span className="inline-flex items-center gap-1.5"><LifeBuoy className="h-4 w-4 text-faint" /> Support &amp; Privacy</span>}>
+              <dl className="px-4 py-2">
+                <Row label="Customer care">
+                  <a href="mailto:nemocustomcare@gmail.com" className="font-mono text-accent hover:underline">
+                    nemocustomcare@gmail.com
+                  </a>
+                </Row>
+                <Row label="Help &amp; policies">
+                  <span className="inline-flex flex-wrap items-center gap-4">
+                    <Link href="/support" className="inline-flex items-center gap-1 text-accent hover:underline">
+                      <LifeBuoy className="h-3.5 w-3.5" /> Customer Support Center
+                    </Link>
+                    <Link href="/privacy" className="inline-flex items-center gap-1 text-accent hover:underline">
+                      <ShieldCheck className="h-3.5 w-3.5" /> Privacy Policy
+                    </Link>
+                  </span>
                 </Row>
               </dl>
             </Section>

@@ -275,22 +275,28 @@ function ParticipantInner() {
   return (
     <div className="min-h-screen bg-page text-ink pb-20">
       <header className="sticky top-0 z-30 border-b border-line bg-surface/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-8">
+        <div className="flex h-16 w-full items-center justify-between gap-4 px-5 sm:px-10">
           <div className="flex items-center gap-3">
             <Link href="/">
               <Wordmark />
             </Link>
             <Badge tone="ok">Participant Mode</Badge>
           </div>
-          <div className="flex items-center gap-2 sm:gap-3 text-[13px]">
+          <nav className="flex items-center gap-3 sm:gap-4 text-[13px]" aria-label="Participant navigation">
+            <Link href="/support" className="text-muted transition-colors hover:text-ink">
+              Support
+            </Link>
+            <Link href="/privacy" className="hidden text-muted transition-colors hover:text-ink sm:inline">
+              Privacy
+            </Link>
             <Link href="/login" className="rounded-lg border border-line bg-elevated px-3 py-1.5 text-muted transition-colors hover:border-line-strong hover:text-ink">
               Switch account
             </Link>
-          </div>
+          </nav>
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl space-y-6 px-4 pt-8 sm:px-8">
+      <main className="w-full space-y-6 px-5 pt-8 sm:px-10">
         <div>
           <p className="inline-flex items-center gap-1.5 text-[12px] font-medium uppercase tracking-[0.14em] text-accent">
             <Sparkles className="h-3.5 w-3.5" /> Pre-Submission Self-Check

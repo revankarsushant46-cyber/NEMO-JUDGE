@@ -182,23 +182,33 @@ function Workspace() {
           </button>
         </div>
       </div>
-      <div className="flex items-center justify-between px-1 text-[11px] text-faint">
-        <a
-          href={`${REPO_URL}/blob/main/LICENSE`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 transition-colors hover:text-ink"
-        >
-          <Scale className="h-3 w-3" /> MIT License
-        </a>
-        <a
-          href={REPO_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 transition-colors hover:text-ink"
-        >
-          GitHub <ExternalLink className="h-3 w-3" />
-        </a>
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-faint">
+        <div className="flex items-center gap-2.5">
+          <Link href="/support" className="transition-colors hover:text-ink">
+            Support
+          </Link>
+          <Link href="/privacy" className="transition-colors hover:text-ink">
+            Privacy
+          </Link>
+        </div>
+        <div className="flex items-center gap-2.5">
+          <a
+            href={`${REPO_URL}/blob/main/LICENSE`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 transition-colors hover:text-ink"
+          >
+            <Scale className="h-3 w-3" /> MIT
+          </a>
+          <a
+            href={REPO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 transition-colors hover:text-ink"
+          >
+            GitHub <ExternalLink className="h-3 w-3" />
+          </a>
+        </div>
       </div>
 
       <Modal

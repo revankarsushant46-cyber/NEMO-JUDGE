@@ -77,7 +77,7 @@ export default function LandingPage() {
           <div className="hero-actions"><Link href="/login" className="hero-primary">Start an audit</Link><a href={REPO_URL} rel="noopener noreferrer" target="_blank" className="hero-secondary"><Github size={18}/> View source</a></div>
         </section>
       </main>
-      <footer className="landing-footer"><span><strong>NEMO-JUDGE</strong> · <a href={REPO_URL+"/blob/main/LICENSE"} rel="noopener noreferrer" target="_blank">MIT licensed</a></span><span>NVIDIA Nemotron on Nebius Token Factory</span><a href={REPO_URL} rel="noopener noreferrer" target="_blank">GitHub</a></footer>
+      <footer className="landing-footer"><span><strong>NEMO-JUDGE</strong> · <a href={REPO_URL+"/blob/main/LICENSE"} rel="noopener noreferrer" target="_blank">MIT licensed</a></span><span className="inline-flex flex-wrap items-center gap-4"><Link href="/support">Support</Link><Link href="/privacy">Privacy Policy</Link><a href="mailto:nemocustomcare@gmail.com">nemocustomcare@gmail.com</a></span><a href={REPO_URL} rel="noopener noreferrer" target="_blank">GitHub</a></footer>
     </div>
   );
 }

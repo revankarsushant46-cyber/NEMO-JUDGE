@@ -300,56 +300,74 @@ function LoginInner() {
   }
 
   return (
-    <div className="min-h-screen bg-page text-ink">
-      <header className="border-b border-line bg-surface/70 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-8">
-          <Link href="/">
-            <Wordmark />
-          </Link>
-          {portal !== "choose" && !issuedCreds && (
-            <button
-              type="button"
-              onClick={() => {
-                setPortal("choose");
-                setStep(1);
-                setVerifiedHack(null);
-              }}
-              className="inline-flex items-center gap-1.5 text-[13px] text-muted transition-colors hover:text-ink"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" /> Change portal
-            </button>
-          )}
+    <div className="flex min-h-screen flex-col bg-page text-ink">
+      <header className="sticky top-0 z-30 border-b border-line bg-surface/80 backdrop-blur-xl">
+        <div className="flex h-16 w-full items-center justify-between gap-4 px-5 sm:px-10">
+          <div className="flex items-center gap-4">
+            <Link href="/">
+              <Wordmark />
+            </Link>
+            {portal !== "choose" && !issuedCreds && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPortal("choose");
+                  setStep(1);
+                  setVerifiedHack(null);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1 text-[12.5px] text-muted transition-colors hover:border-line-strong hover:text-ink"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" /> Change portal
+              </button>
+            )}
+          </div>
+          <nav className="flex items-center gap-4 text-[13px]" aria-label="Portal header navigation">
+            <Link href="/support" className="text-muted transition-colors hover:text-ink">
+              Support
+            </Link>
+            <Link href="/privacy" className="text-muted transition-colors hover:text-ink">
+              Privacy
+            </Link>
+          </nav>
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl px-4 py-10 sm:px-8 sm:py-14">
+      <main className="w-full flex-1 px-5 py-10 sm:px-10 sm:py-12">
         {/* Step 0: Choose Student or Organizer Portal */}
         {portal === "choose" && (
-          <div>
-            <div className="mb-8 text-center">
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-accent/25 bg-accent-soft px-3 py-1 text-[11.5px] font-medium text-accent">
-                <Sparkles className="h-3.5 w-3.5" /> NEMO-JUDGE Account Linker
+          <div className="space-y-8">
+            <div className="flex flex-wrap items-end justify-between gap-6 border-b border-line pb-8">
+              <div className="max-w-3xl">
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-accent/25 bg-accent-soft px-3 py-1 text-[11.5px] font-medium text-accent">
+                  <Sparkles className="h-3.5 w-3.5" /> NEMO-JUDGE Account Linker
+                </div>
+                <h1 className="mt-4 text-[38px] font-semibold leading-[1.05] tracking-tight sm:text-[54px]">Select your portal</h1>
+                <p className="mt-2.5 max-w-2xl text-[15px] leading-relaxed text-muted">
+                  No separate NEMO-JUDGE account required. Students link their hackathon email or platform account; organizers enter with 2-step hackathon verification.
+                </p>
               </div>
-              <h1 className="mt-4 text-[34px] font-semibold tracking-tight sm:text-[44px]">Select your portal</h1>
-              <p className="mx-auto mt-2 max-w-xl text-[14.5px] text-muted">
-                No separate NEMO-JUDGE account required. Students link their hackathon email or platform account; organizers enter with 2-step hackathon verification.
-              </p>
+              <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-faint">
+                <Badge tone="neutral">5 Public Hackathons Ready</Badge>
+                <Badge tone="ok">Live AI Auditing</Badge>
+              </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-5 md:grid-cols-2">
               <button
                 type="button"
                 onClick={() => setPortal("student")}
-                className="group rounded-2xl border border-line bg-surface p-6 text-left transition-all hover:border-accent/60 hover:bg-accent-soft/30"
+                className="group flex min-h-[260px] flex-col justify-between rounded-2xl border border-line bg-surface p-8 text-left transition-all hover:border-accent/60 hover:bg-accent-soft/25"
               >
-                <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-accent-soft text-accent transition-transform group-hover:scale-105">
-                  <Code2 className="h-6 w-6" />
-                </span>
-                <h2 className="mt-4 text-[20px] font-semibold">Student / Participant</h2>
-                <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted">
-                  Search registered hackathons, link your Gmail or Devpost/GitHub account, check your repo against guidelines, and fix warnings before judging.
-                </p>
-                <div className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-accent">
+                <div>
+                  <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-accent-soft text-accent transition-transform group-hover:scale-105">
+                    <Code2 className="h-6 w-6" />
+                  </span>
+                  <h2 className="mt-5 text-[24px] font-semibold">Student / Participant</h2>
+                  <p className="mt-2 max-w-xl text-[14px] leading-relaxed text-muted">
+                    Search registered hackathons, link your Gmail or Devpost/GitHub account, check your repo against guidelines, and fix warnings before judging.
+                  </p>
+                </div>
+                <div className="mt-6 inline-flex items-center gap-1.5 text-[13.5px] font-medium text-accent">
                   Continue as student <ArrowRight className="h-4 w-4" />
                 </div>
               </button>
@@ -357,16 +375,18 @@ function LoginInner() {
               <button
                 type="button"
                 onClick={() => setPortal("organizer")}
-                className="group rounded-2xl border border-line bg-surface p-6 text-left transition-all hover:border-accent/60 hover:bg-accent-soft/30"
+                className="group flex min-h-[260px] flex-col justify-between rounded-2xl border border-line bg-surface p-8 text-left transition-all hover:border-accent/60 hover:bg-accent-soft/25"
               >
-                <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-elevated text-ink transition-transform group-hover:scale-105 group-hover:text-accent">
-                  <Gavel className="h-6 w-6" />
-                </span>
-                <h2 className="mt-4 text-[20px] font-semibold">Organizer / Judge</h2>
-                <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted">
-                  Register a new hackathon or enter an existing one with 2-step verification (Hackathon Code + one-time organizer-issued Judge PIN).
-                </p>
-                <div className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-accent">
+                <div>
+                  <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-elevated text-ink transition-transform group-hover:scale-105 group-hover:text-accent">
+                    <Gavel className="h-6 w-6" />
+                  </span>
+                  <h2 className="mt-5 text-[24px] font-semibold">Organizer / Judge</h2>
+                  <p className="mt-2 max-w-xl text-[14px] leading-relaxed text-muted">
+                    Register a new hackathon or enter an existing one with 2-step verification (Hackathon Code + one-time organizer-issued Judge PIN).
+                  </p>
+                </div>
+                <div className="mt-6 inline-flex items-center gap-1.5 text-[13.5px] font-medium text-accent">
                   Continue as organizer <ArrowRight className="h-4 w-4" />
                 </div>
               </button>
@@ -772,6 +792,14 @@ function LoginInner() {
           </div>
         )}
       </main>
+      <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-line px-5 py-5 text-[12.5px] text-faint sm:px-10">
+        <span>NEMO-JUDGE · MIT Licensed</span>
+        <div className="flex flex-wrap items-center gap-5">
+          <Link href="/support" className="hover:text-ink">Support</Link>
+          <Link href="/privacy" className="hover:text-ink">Privacy Policy</Link>
+          <a href="mailto:nemocustomcare@gmail.com" className="text-accent hover:underline">nemocustomcare@gmail.com</a>
+        </div>
+      </footer>
     </div>
   );
 }
