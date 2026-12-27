@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getHackathonByCode, updateHackathon } from "@/lib/db";
 import {
   hashAccessSecret,
+  isSecureRequest,
   PORTAL_COOKIE_NAME,
   signPortalSession,
   verifyAccessSecret,
@@ -87,7 +88,7 @@ export async function POST(req: NextRequest) {
   res.cookies.set(PORTAL_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: isSecureRequest(req),
     path: "/",
     maxAge: 60 * 60 * 24 * 7,
   });

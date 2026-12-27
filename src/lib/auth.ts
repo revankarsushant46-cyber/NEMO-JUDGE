@@ -166,6 +166,17 @@ export function verifyPortalSession(token?: string | null, now = Date.now()): Po
   }
 }
 
+/** True only when the incoming request arrived over HTTPS (avoids dropping cookies on local `next start` HTTP). */
+export function isSecureRequest(req: Request): boolean {
+  const xfProto = req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+  if (xfProto) return xfProto === "https";
+  try {
+    return new URL(req.url).protocol === "https:";
+  } catch {
+    return process.env.NODE_ENV === "production";
+  }
+}
+
 /** Auto-checks whether a timestamp is past the hosting site's submission deadline. */
 export function isPastDeadline(deadline?: string, now = Date.now()): boolean {
   if (!deadline) return false;

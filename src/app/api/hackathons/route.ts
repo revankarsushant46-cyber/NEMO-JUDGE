@@ -6,6 +6,7 @@ import {
   generateOneTimePin,
   hashAccessSecret,
   isPastDeadline,
+  isSecureRequest,
   PORTAL_COOKIE_NAME,
   signPortalSession,
 } from "@/lib/auth";
@@ -141,7 +142,7 @@ export async function POST(req: NextRequest) {
   res.cookies.set(PORTAL_COOKIE_NAME, portalToken, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: isSecureRequest(req),
     path: "/",
     maxAge: 60 * 60 * 24 * 7,
   });

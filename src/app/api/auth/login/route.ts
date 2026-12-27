@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import {
   isAuthEnabled,
+  isSecureRequest,
   SESSION_COOKIE_NAME,
   signSession,
   UserRole,
@@ -29,7 +30,7 @@ export async function POST(req: NextRequest) {
 
   const { mode, displayName, email, password } = parsed.data;
   const authEnabled = isAuthEnabled();
-  const isProd = process.env.NODE_ENV === "production";
+  const isProd = isSecureRequest(req);
 
   if (authEnabled) {
     let role: UserRole = "participant";
