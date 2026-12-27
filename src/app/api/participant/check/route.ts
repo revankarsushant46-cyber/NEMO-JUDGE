@@ -6,7 +6,8 @@ import { fetchRepoMetadata, GithubError, parseGithubUrl } from "@/lib/github";
 import { checkGlobalDailyAiBudget, checkRateLimit, clientIp, rateLimitMessage } from "@/lib/rate-limit";
 import { getNebiusConfig } from "@/lib/nebius-nemotron";
 import { verifySameOrigin } from "@/lib/security";
-import { ALL_PLATFORMS, ALL_TRACKS, HackathonPlatform, HackathonTrack } from "@/types";
+import { isPastDeadline } from "@/lib/auth";
+import { ALL_PLATFORMS, ALL_TRACKS, ConnectedAccount, HackathonPlatform, HackathonTrack } from "@/types";
 
 export const maxDuration = 120;
 
@@ -26,6 +27,19 @@ const CheckSchema = z.object({
   demoUrl: optionalHttpUrl,
   videoUrl: optionalHttpUrl,
   submittedByEmail: z.string().trim().email().max(160).optional().or(z.literal("").transform(() => undefined)),
+  linkedEmail: z.string().trim().email().max(160).optional().or(z.literal("").transform(() => undefined)),
+  linkedAccounts: z
+    .array(
+      z.object({
+        provider: z.enum(["GMAIL", "GITHUB", "DEVPOST", "DORAHACKS", "DEVFOLIO", "MLH", "LUMA"]),
+        handle: z.string().trim().min(1).max(200),
+        url: z.string().trim().max(400).optional(),
+        mode: z.enum(["verified-public", "profile-link", "email-link", "oauth"]),
+        connectedAt: z.string().max(64),
+      })
+    )
+    .max(10)
+    .optional(),
   submittedVia: z.enum(ALL_PLATFORMS as [HackathonPlatform, ...HackathonPlatform[]]).optional(),
   externalSubmissionUrl: optionalHttpUrl,
 });
@@ -75,6 +89,10 @@ export async function POST(req: NextRequest) {
         ? parsed.data.track
         : hackathon.tracks[0] || "CODING_AGENTIC_ENGINEERING";
 
+    const isLate = isPastDeadline(hackathon.deadline);
+    const linkedEmail = parsed.data.linkedEmail || parsed.data.submittedByEmail;
+    const linkedAccounts = (parsed.data.linkedAccounts || []) as ConnectedAccount[];
+
     if (!sub) {
       const meta = await fetchRepoMetadata(urlInfo.owner, urlInfo.repo);
       if (meta.isPrivate) {
@@ -95,7 +113,10 @@ export async function POST(req: NextRequest) {
         claimedTechnologies: [],
         demoUrl: parsed.data.demoUrl,
         videoUrl: parsed.data.videoUrl,
-        submittedByEmail: parsed.data.submittedByEmail,
+        submittedByEmail: linkedEmail,
+        linkedEmail,
+        linkedAccounts,
+        isLate,
         submittedVia: parsed.data.submittedVia || hackathon.platform,
         externalSubmissionUrl: parsed.data.externalSubmissionUrl,
         licenseName: meta.license?.name,
@@ -109,9 +130,15 @@ export async function POST(req: NextRequest) {
     } else {
       mutateSubmission(sub.id, (s) => {
         s.track = chosenTrack;
+        s.isLate = isLate;
         if (parsed.data.teamName !== undefined) s.teamName = parsed.data.teamName || undefined;
         if (parsed.data.demoUrl !== undefined) s.demoUrl = parsed.data.demoUrl || undefined;
         if (parsed.data.videoUrl !== undefined) s.videoUrl = parsed.data.videoUrl || undefined;
+        if (linkedEmail) {
+          s.linkedEmail = linkedEmail;
+          s.submittedByEmail = linkedEmail;
+        }
+        if (linkedAccounts.length > 0) s.linkedAccounts = linkedAccounts;
         if (parsed.data.externalSubmissionUrl !== undefined) s.externalSubmissionUrl = parsed.data.externalSubmissionUrl || undefined;
         if (parsed.data.submittedVia) s.submittedVia = parsed.data.submittedVia;
       });
@@ -154,6 +181,9 @@ export async function POST(req: NextRequest) {
         hackathonName: hackathon.name,
         repoUrl: audited.repoUrl,
         commitSha: audited.analyzedCommit,
+        isLate: Boolean(audited.isLate),
+        deadline: hackathon.deadline,
+        linkedEmail: audited.linkedEmail,
         readinessPercent,
         stats: audited.stats,
         warnings,

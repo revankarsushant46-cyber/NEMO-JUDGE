@@ -79,10 +79,34 @@ export function getDatabase(): DatabaseSchema {
         // Add profiles introduced after the store was created, without touching existing versions.
         for (const p of ALL_PROFILES) if (!parsed.requirementProfiles.some((x: RequirementProfile) => x.id === p.id)) parsed.requirementProfiles.push(p);
         // Backfill hackathons array non-destructively for existing store.json files.
+        let migrated = false;
         if (!Array.isArray(parsed.hackathons)) {
           parsed.hackathons = createSeedHackathons();
-          writeAtomic(parsed);
+          migrated = true;
+        } else {
+          // Ensure all 5 public-catalog hackathons exist and older entries have hackathonCode/judgeCodes/mode.
+          for (const h of parsed.hackathons) {
+            if (!h.hackathonCode) {
+              h.hackathonCode = `NEMO-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+              migrated = true;
+            }
+            if (!Array.isArray(h.judgeCodes)) {
+              h.judgeCodes = [];
+              migrated = true;
+            }
+            if (!h.mode) {
+              h.mode = "PRE_REGISTERED";
+              migrated = true;
+            }
+          }
+          for (const seedHack of createSeedHackathons()) {
+            if (!parsed.hackathons.some((x: Hackathon) => x.id === seedHack.id)) {
+              parsed.hackathons.push(seedHack);
+              migrated = true;
+            }
+          }
         }
+        if (migrated) writeAtomic(parsed);
         return parsed;
       }
       console.warn("store.json has an older schema; reseeding.");
@@ -123,6 +147,12 @@ export function getHackathons(): Hackathon[] {
 
 export function getHackathonById(id: string): Hackathon | undefined {
   return getDatabase().hackathons.find((h) => h.id === id || h.slug === id);
+}
+
+export function getHackathonByCode(code: string): Hackathon | undefined {
+  const norm = code.trim().toUpperCase();
+  if (!norm) return undefined;
+  return getDatabase().hackathons.find((h) => h.hackathonCode?.toUpperCase() === norm);
 }
 
 export function createHackathon(input: Omit<Hackathon, "id" | "createdAt" | "updatedAt">): Hackathon {

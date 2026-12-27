@@ -9,10 +9,11 @@ import {
   Calendar,
   CheckCircle2,
   ExternalLink,
-  Gavel,
   Github,
   Link2,
+  Mail,
   Play,
+  Search,
   ShieldCheck,
   Sparkles,
   Trophy,
@@ -47,6 +48,7 @@ type EnrichedHackathon = {
   profileName: string;
   criteriaCount: number;
   submissionCount: number;
+  deadlinePassed?: boolean;
   status: "OPEN" | "JUDGING" | "CLOSED";
   isSample?: boolean;
 };
@@ -56,6 +58,9 @@ type SelfCheckResult = {
   hackathonName: string;
   repoUrl: string;
   commitSha?: string;
+  isLate?: boolean;
+  deadline?: string;
+  linkedEmail?: string;
   readinessPercent: number | null;
   stats?: {
     requirementsApplicable: number;
@@ -90,21 +95,26 @@ type SelfCheckResult = {
 };
 
 const CONNECTED_KEY = "nemo_participant_accounts_v1";
+const EMAIL_KEY = "nemo_participant_email_v1";
 
 const PLATFORMS: { id: ConnectedAccount["provider"]; label: string; placeholder: string; hint: string }[] = [
+  { id: "GMAIL", label: "Gmail", placeholder: "you@gmail.com", hint: "Hackathon-registered Gmail (included in organizer export)" },
   { id: "GITHUB", label: "GitHub", placeholder: "github-username", hint: "Verified live via public GitHub API" },
   { id: "DEVPOST", label: "Devpost", placeholder: "username or devpost.com/software/...", hint: "Profile / submission link (OAuth ready)" },
   { id: "DORAHACKS", label: "DoraHacks", placeholder: "handle or buidl URL", hint: "Registration link (OAuth ready)" },
   { id: "DEVFOLIO", label: "Devfolio", placeholder: "username or project URL", hint: "Registration link (OAuth ready)" },
   { id: "MLH", label: "MLH", placeholder: "mlh handle or event URL", hint: "Registration link (OAuth ready)" },
+  { id: "LUMA", label: "Luma", placeholder: "luma profile or event URL", hint: "Registration link (OAuth ready)" },
 ];
 
 function ParticipantInner() {
   const params = useSearchParams();
   const toast = useToast();
   const [hackathons, setHackathons] = useState<EnrichedHackathon[]>([]);
+  const [hackSearch, setHackSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState("");
+  const [linkedEmail, setLinkedEmail] = useState("");
 
   // Repo self-check state
   const [repoUrl, setRepoUrl] = useState("");
@@ -148,10 +158,21 @@ function ParticipantInner() {
     try {
       const saved = localStorage.getItem(CONNECTED_KEY);
       if (saved) setAccounts(JSON.parse(saved));
+      const savedEmail = localStorage.getItem(EMAIL_KEY);
+      if (savedEmail) setLinkedEmail(savedEmail);
     } catch {}
   }, [loadHackathons]);
 
   const selected = hackathons.find((h) => h.id === selectedId);
+  const visibleHackathons = hackathons.filter((h) => {
+    const q = hackSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      h.name.toLowerCase().includes(q) ||
+      h.organizerName.toLowerCase().includes(q) ||
+      HACKATHON_PLATFORM_LABELS[h.platform].toLowerCase().includes(q)
+    );
+  });
 
   function saveAccounts(next: ConnectedAccount[]) {
     setAccounts(next);
@@ -166,11 +187,16 @@ function ParticipantInner() {
     if (!val) return;
     setVerifyingHandle(true);
     try {
-      let mode: ConnectedAccount["mode"] = "profile-link";
+      let mode: ConnectedAccount["mode"] = draftProvider === "GMAIL" ? "email-link" : "profile-link";
       let url: string | undefined = /^https?:\/\//i.test(val) ? val : undefined;
       let cleanHandle = val;
 
-      if (draftProvider === "GITHUB") {
+      if (draftProvider === "GMAIL") {
+        try {
+          localStorage.setItem(EMAIL_KEY, val);
+        } catch {}
+        setLinkedEmail(val);
+      } else if (draftProvider === "GITHUB") {
         const handle = val.replace(/^https?:\/\/github\.com\//i, "").replace(/^@/, "").split("/")[0];
         const res = await fetch(`https://api.github.com/users/${encodeURIComponent(handle)}`);
         if (!res.ok) {
@@ -226,6 +252,8 @@ function ParticipantInner() {
           track,
           demoUrl: demoUrl.trim() || undefined,
           videoUrl: videoUrl.trim() || undefined,
+          linkedEmail: linkedEmail.trim() || accounts.find((a) => a.provider === "GMAIL")?.handle || undefined,
+          linkedAccounts: accounts,
           submittedVia: selected.platform,
           externalSubmissionUrl: externalUrl.trim() || undefined,
         }),
@@ -256,10 +284,7 @@ function ParticipantInner() {
           </div>
           <div className="flex items-center gap-2 sm:gap-3 text-[13px]">
             <Link href="/login" className="rounded-lg border border-line bg-elevated px-3 py-1.5 text-muted transition-colors hover:border-line-strong hover:text-ink">
-              Switch role
-            </Link>
-            <Link href="/hackathons" className="hidden items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-muted transition-colors hover:border-accent/40 hover:text-ink sm:inline-flex">
-              <Gavel className="h-3.5 w-3.5" /> Organizer hub
+              Switch account
             </Link>
           </div>
         </div>
@@ -290,46 +315,59 @@ function ParticipantInner() {
               <p className="text-[13px] text-muted">No hackathons registered yet. Ask your organizer to register one in Organizer Mode.</p>
             )}
             {!loading && hackathons.length > 0 && (
-              <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-                {hackathons.map((h) => {
-                  const active = h.id === selectedId;
-                  return (
-                    <button
-                      key={h.id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedId(h.id);
-                        setTrack(h.tracks[0] || "CODING_AGENTIC_ENGINEERING");
-                        setResult(null);
-                      }}
-                      className={cn(
-                        "rounded-xl border p-4 text-left transition-all",
-                        active
-                          ? "border-accent/60 bg-accent-soft/60 shadow-[0_0_0_1px_rgba(194,240,74,0.2)]"
-                          : "border-line bg-page/60 hover:border-line-strong"
-                      )}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <Badge tone={active ? "ok" : "neutral"}>{HACKATHON_PLATFORM_LABELS[h.platform]}</Badge>
-                        <div className="flex items-center gap-1.5">
-                          {h.isSample && <Badge tone="warn">Sample</Badge>}
-                          <Badge tone={h.status === "OPEN" ? "ok" : "neutral"}>{h.status}</Badge>
-                        </div>
-                      </div>
-                      <h3 className="mt-2.5 text-[15px] font-semibold text-ink">{h.name}</h3>
-                      <p className="mt-1 line-clamp-2 text-[12.5px] text-muted">{h.tagline || h.description}</p>
-                      <div className="mt-3 flex flex-wrap items-center gap-3 text-2xs text-faint">
-                        <span>{h.criteriaCount} checks</span>
-                        {h.deadline && (
-                          <span className="inline-flex items-center gap-1">
-                            <Calendar className="h-3 w-3" /> {new Date(h.deadline).toLocaleDateString()}
-                          </span>
+              <>
+                <div className="relative mb-3 max-w-md">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
+                  <input
+                    className="input w-full pl-9"
+                    placeholder="Search hackathons..."
+                    value={hackSearch}
+                    onChange={(e) => setHackSearch(e.target.value)}
+                  />
+                </div>
+                <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                  {visibleHackathons.map((h) => {
+                    const active = h.id === selectedId;
+                    return (
+                      <button
+                        key={h.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedId(h.id);
+                          setTrack(h.tracks[0] || "CODING_AGENTIC_ENGINEERING");
+                          setResult(null);
+                        }}
+                        className={cn(
+                          "rounded-xl border p-4 text-left transition-all",
+                          active
+                            ? "border-accent/60 bg-accent-soft/60 shadow-[0_0_0_1px_rgba(194,240,74,0.2)]"
+                            : "border-line bg-page/60 hover:border-line-strong"
                         )}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <Badge tone={active ? "ok" : "neutral"}>{HACKATHON_PLATFORM_LABELS[h.platform]}</Badge>
+                          <div className="flex items-center gap-1.5">
+                            {h.isSample && <Badge tone="warn">Catalog</Badge>}
+                            <Badge tone={h.deadlinePassed ? "neutral" : "ok"}>
+                              {h.deadlinePassed ? "Past deadline" : "Accepting"}
+                            </Badge>
+                          </div>
+                        </div>
+                        <h3 className="mt-2.5 text-[15px] font-semibold text-ink">{h.name}</h3>
+                        <p className="mt-1 line-clamp-2 text-[12.5px] text-muted">{h.tagline || h.description}</p>
+                        <div className="mt-3 flex flex-wrap items-center gap-3 text-2xs text-faint">
+                          <span>{h.criteriaCount} checks</span>
+                          {h.deadline && (
+                            <span className="inline-flex items-center gap-1">
+                              <Calendar className="h-3 w-3" /> {new Date(h.deadline).toLocaleDateString()}
+                            </span>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
             )}
 
             {selected && selected.guidelines.length > 0 && (
@@ -559,10 +597,19 @@ function ParticipantInner() {
                   <div className="mt-1 text-[28px] font-semibold leading-none text-warn">{result.warnings.length}</div>
                 </div>
                 <div className="rounded-xl border border-line bg-page/60 p-4">
-                  <div className="label">Pinned Commit</div>
-                  <div className="mt-2 truncate font-mono text-[13px] text-ink">{result.commitSha?.slice(0, 10) || "—"}</div>
+                  <div className="label">Deadline Status</div>
+                  <div className="mt-2">
+                    <Badge tone={result.isLate ? "bad" : "ok"}>
+                      {result.isLate ? "Late submission flagged" : "On time"}
+                    </Badge>
+                  </div>
                 </div>
               </div>
+              {result.linkedEmail && (
+                <div className="inline-flex items-center gap-2 rounded-lg border border-line bg-page/50 px-3 py-1.5 text-[12px] text-muted">
+                  <Mail className="h-3.5 w-3.5 text-accent" /> Linked to export sheet: <strong className="text-ink">{result.linkedEmail}</strong>
+                </div>
+              )}
 
               {result.aiSummary?.status === "COMPLETED" && result.aiSummary.overallAssessment && (
                 <div className="rounded-xl border border-accent/25 bg-surface p-4">

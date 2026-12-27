@@ -46,7 +46,7 @@ export default function LandingPage() {
             <h1>Every submission.<br/><span>Thoroughly examined.</span></h1>
             <div className="hero-intro">
               <p>Trace technical claims to repository evidence. Verify requirements, find missing deliverables, and make informed decisions without taking a README on faith.</p>
-              <div className="hero-actions"><Link href="/submissions?new=1" className="hero-primary">Audit a repository</Link><Link href="/overview" className="hero-secondary">Explore workspace</Link></div>
+              <div className="hero-actions"><Link href="/login" className="hero-primary">Audit a repository</Link><Link href="/login" className="hero-secondary">Explore workspace</Link></div>
             </div>
           </div>
           <OrbitalCore/>
@@ -74,7 +74,7 @@ export default function LandingPage() {
         <section className="landing-final">
           <div className="final-watermark" aria-hidden="true"/>
           <div><h2>Inspect the code. Keep the decision human.</h2><p>Deterministic checks work without a key. Connect Nebius Token Factory for optional NVIDIA Nemotron analysis.</p></div>
-          <div className="hero-actions"><Link href="/submissions?new=1" className="hero-primary">Start an audit</Link><a href={REPO_URL} rel="noopener noreferrer" target="_blank" className="hero-secondary"><Github size={18}/> View source</a></div>
+          <div className="hero-actions"><Link href="/login" className="hero-primary">Start an audit</Link><a href={REPO_URL} rel="noopener noreferrer" target="_blank" className="hero-secondary"><Github size={18}/> View source</a></div>
         </section>
       </main>
       <footer className="landing-footer"><span><strong>NEMO-JUDGE</strong> · <a href={REPO_URL+"/blob/main/LICENSE"} rel="noopener noreferrer" target="_blank">MIT licensed</a></span><span>NVIDIA Nemotron on Nebius Token Factory</span><a href={REPO_URL} rel="noopener noreferrer" target="_blank">GitHub</a></footer>

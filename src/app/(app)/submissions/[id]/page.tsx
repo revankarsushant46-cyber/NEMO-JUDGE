@@ -15,6 +15,7 @@ import {
   TRACK_LABELS,
 } from "@/types";
 import { AUDIT_STATUS_META, fetchJson, formatDateTime, formatRelative, REPRO_META, shortSha, STATUS_META } from "@/lib/format";
+import { AskNemoPanel } from "@/components/AskNemoPanel";
 import {
   Badge,
   Button,
@@ -331,6 +332,7 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
                 <div className="min-w-0 space-y-4">
                   <RequirementsTable findings={findings} criteria={criteria} onOpen={setOpenFinding} compact />
                   <AiProvenance sub={sub} />
+                  <AskNemoPanel submissionId={sub.id} />
                 </div>
                 <div className="space-y-4">
                   <Section title="Needs attention" actions={<span className="text-2xs text-muted">{attention.length}</span>}>

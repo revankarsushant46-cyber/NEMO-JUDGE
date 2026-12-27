@@ -27,6 +27,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       hackathon: hackathon.name,
       platform: HACKATHON_PLATFORM_LABELS[hackathon.platform],
       teamName: s.teamName ?? "",
+      linkedEmail: s.linkedEmail || s.submittedByEmail || "",
+      linkedAccounts: (s.linkedAccounts || []).map((a) => `${a.provider}:${a.handle}`).join(" | "),
+      lateSubmission: s.isLate ? "YES (Late)" : "On time",
       name: s.name,
       repoUrl: s.repoUrl,
       track: TRACK_LABELS[s.track],
@@ -71,11 +74,11 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       `- **Exported:** ${new Date().toISOString()}`,
       `- **Submissions:** ${records.length}`,
       ``,
-      `| Project | Team | Track | Verified | Attention | Judge Score | AI Status | Warnings |`,
-      `| --- | --- | --- | --- | --- | --- | --- | --- |`,
+      `| Project | Team | Linked Account | Late | Track | Verified | Attention | Judge Score | AI Status | Warnings |`,
+      `| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |`,
       ...records.map(
         (r) =>
-          `| [${r.name.replace(/\|/g, "\\|")}](${r.repoUrl}) | ${r.teamName.replace(/\|/g, "\\|")} | ${r.track} | ${r.verified}/${r.applicable} | ${r.needsAttention} | ${r.weightedJudgeScore === "" ? "Unassessed" : r.weightedJudgeScore} | ${r.aiStatus} | ${r.warnings.replace(/\|/g, "\\|") || "None"} |`
+          `| [${r.name.replace(/\|/g, "\\|")}](${r.repoUrl}) | ${r.teamName.replace(/\|/g, "\\|")} | ${(r.linkedEmail || r.linkedAccounts || "—").replace(/\|/g, "\\|")} | ${r.lateSubmission} | ${r.track} | ${r.verified}/${r.applicable} | ${r.needsAttention} | ${r.weightedJudgeScore === "" ? "Unassessed" : r.weightedJudgeScore} | ${r.aiStatus} | ${r.warnings.replace(/\|/g, "\\|") || "None"} |`
       ),
       ``,
     ];
@@ -95,6 +98,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     "Hackathon",
     "Platform",
     "Team",
+    "Linked Email",
+    "Linked Accounts",
+    "Late Submission",
     "Project",
     "Repository",
     "Track",
@@ -123,6 +129,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       r.hackathon,
       r.platform,
       r.teamName,
+      r.linkedEmail,
+      r.linkedAccounts,
+      r.lateSubmission,
       r.name,
       r.repoUrl,
       r.track,

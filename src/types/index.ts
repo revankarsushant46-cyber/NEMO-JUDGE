@@ -75,9 +75,32 @@ export const HACKATHON_PLATFORM_LABELS: Record<HackathonPlatform, string> = {
 
 export const ALL_PLATFORMS = Object.keys(HACKATHON_PLATFORM_LABELS) as HackathonPlatform[];
 
+export type HackathonMode = "PRE_REGISTERED" | "IMPORT_ONLY";
+
+export interface JudgeInviteCode {
+  /** SHA-256 hash of the one-time Step-2 judge passcode (never stored plaintext). */
+  codeHash: string;
+  /** Short masked prefix for organizer audit display only (e.g. "4F8K..."). */
+  hint: string;
+  label?: string;
+  createdAt: string;
+  expiresAt: string;
+  usedAt?: string;
+  usedBy?: string;
+}
+
 export interface Hackathon {
   id: string;
   slug: string;
+  /** Step-1 room code shared with invited judges (e.g. NEMO-7K4M). */
+  hackathonCode: string;
+  /** SHA-256 hash of the creator's master secret (allows generating one-time Judge PINs). */
+  organizerSecretHash?: string;
+  /** Single-use Step-2 codes issued by the organizer for judges entering via hackathonCode. */
+  judgeCodes: JudgeInviteCode[];
+  /** PRE_REGISTERED shows live participant uploads; IMPORT_ONLY prompts Excel/CSV upload. */
+  mode: HackathonMode;
+  sourceType?: "public-catalog" | "organizer-registered";
   name: string;
   tagline: string;
   organizerName: string;
@@ -89,17 +112,17 @@ export interface Hackathon {
   tracks: HackathonTrack[];
   profileId: string;
   status: "OPEN" | "JUDGING" | "CLOSED";
-  /** True for seeded example events so demo data stays clearly labeled. */
+  /** True for seeded public-catalog events so sample/reference status stays transparent. */
   isSample?: boolean;
   createdAt: string;
   updatedAt: string;
 }
 
 export interface ConnectedAccount {
-  provider: "GITHUB" | "DEVPOST" | "DORAHACKS" | "DEVFOLIO" | "MLH" | "LUMA";
+  provider: "GMAIL" | "GITHUB" | "DEVPOST" | "DORAHACKS" | "DEVFOLIO" | "MLH" | "LUMA";
   handle: string;
   url?: string;
-  mode: "verified-public" | "profile-link" | "oauth";
+  mode: "verified-public" | "profile-link" | "email-link" | "oauth";
   connectedAt: string;
 }
 
@@ -292,6 +315,11 @@ export interface Submission {
   hackathonId?: string;
   teamName?: string;
   submittedByEmail?: string;
+  /** Gmail or platform accounts linked by the participant (exported in final results sheet). */
+  linkedEmail?: string;
+  linkedAccounts?: ConnectedAccount[];
+  /** Auto-flagged true when submitted after the hosting site's deadline. */
+  isLate?: boolean;
   submittedVia?: HackathonPlatform;
   externalSubmissionUrl?: string;
   claimedTechnologies: string[];

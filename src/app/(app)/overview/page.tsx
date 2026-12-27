@@ -7,6 +7,7 @@ import { AuditTrailEntry, FindingStatus, ReproducibilityJob, Submission } from "
 import { AUDIT_STATUS_META, fetchJson, formatDateTime, formatRelative, REPRO_META, shortSha, STATUS_META } from "@/lib/format";
 import { Badge, DemoBadge, EmptyState, ErrorState, LinkButton, PageHeader, Section, Skeleton } from "@/components/ui";
 import { RadialGauge } from "@/components/Charts";
+import { JudgeHackathonBar } from "@/components/JudgeHackathonBar";
 
 export default function OverviewPage() {
   const [subs, setSubs] = useState<Submission[] | null>(null);
@@ -71,6 +72,7 @@ export default function OverviewPage() {
       />
 
       <div className="space-y-5 px-4 pt-6 sm:px-8">
+        <JudgeHackathonBar submissions={subs || []} onChanged={load} />
         {error && <ErrorState message={`Could not load overview: ${error}`} onRetry={load} />}
 
         {/* BENTO HERO ROW */}

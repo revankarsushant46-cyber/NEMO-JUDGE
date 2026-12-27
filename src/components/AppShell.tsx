@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
-import { Code2, ExternalLink, FlaskConical, FolderGit2, Gavel, LayoutDashboard, ListChecks, Menu, Scale, Search, Settings, Trophy, X } from "lucide-react";
-import { cn } from "./ui";
+import { usePathname, useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { ExternalLink, FlaskConical, FolderGit2, Gavel, KeyRound, LayoutDashboard, ListChecks, LogOut, Menu, Scale, Search, Settings, Trophy, X } from "lucide-react";
+import { Badge, Button, cn, CopyButton, Modal, useToast } from "./ui";
 import { CommandPalette } from "./CommandPalette";
 
 const NAV_GROUPS = [
@@ -12,10 +12,9 @@ const NAV_GROUPS = [
     label: "Workspace",
     items: [
       { name: "Overview", href: "/overview", icon: LayoutDashboard },
-      { name: "Hackathons", href: "/hackathons", icon: Trophy },
       { name: "Submissions", href: "/submissions", icon: FolderGit2 },
       { name: "Evaluation Workbench", href: "/evaluation", icon: Gavel },
-      { name: "Leaderboard", href: "/leaderboard", icon: Scale },
+      { name: "Leaderboard", href: "/leaderboard", icon: Trophy },
       { name: "Reproducibility Lab", href: "/reproducibility", icon: FlaskConical },
     ],
   },
@@ -82,31 +81,105 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 function Workspace() {
+  const router = useRouter();
+  const toast = useToast();
+  const [portal, setPortal] = useState<{
+    active: boolean;
+    session: { role: string; displayName: string; hackathonId?: string } | null;
+    hackathon: { id: string; name: string; hackathonCode?: string } | null;
+  } | null>(null);
+  const [accessOpen, setAccessOpen] = useState(false);
+  const [codes, setCodes] = useState<{ hint: string; label?: string; status: string; usedBy?: string }[]>([]);
+  const [newPin, setNewPin] = useState<string | null>(null);
+  const [pinLabel, setPinLabel] = useState("");
+  const [issuing, setIssuing] = useState(false);
+
+  const loadPortal = useCallback(async () => {
+    try {
+      const r = await fetch("/api/auth/portal");
+      if (r.ok) setPortal(await r.json());
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    loadPortal();
+  }, [loadPortal]);
+
+  async function openAccess() {
+    setAccessOpen(true);
+    setNewPin(null);
+    try {
+      const r = await fetch("/api/auth/judge-code");
+      if (r.ok) {
+        const d = await r.json();
+        setCodes(d.codes || []);
+      }
+    } catch {}
+  }
+
+  async function issuePin() {
+    setIssuing(true);
+    try {
+      const r = await fetch("/api/auth/judge-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ label: pinLabel.trim() || undefined }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        toast(d.error || "Could not issue code.", "bad");
+        return;
+      }
+      setNewPin(d.oneTimePin);
+      setPinLabel("");
+      toast("One-time Judge PIN generated.", "ok");
+      const list = await fetch("/api/auth/judge-code");
+      if (list.ok) setCodes((await list.json()).codes || []);
+    } finally {
+      setIssuing(false);
+    }
+  }
+
+  async function signOut() {
+    await fetch("/api/auth/portal", { method: "DELETE" }).catch(() => null);
+    router.push("/login");
+  }
+
+  const isOrganizer = portal?.session?.role === "organizer";
+
   return (
     <div className="space-y-2.5 p-3">
       <div className="rounded-xl border border-line bg-page/55 px-3 py-2.5">
         <div className="flex items-center justify-between gap-2">
-          <div className="label">Workspace</div>
+          <div className="label">{portal?.session?.role ? portal.session.role.toUpperCase() : "SESSION"}</div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/25 bg-accent-soft px-2 py-0.5 text-[10px] font-medium text-accent">
             <span className="h-1.5 w-1.5 animate-pulseDot rounded-full bg-accent" aria-hidden />
             Live
           </span>
         </div>
-        <div className="mt-1 text-[12.5px] font-medium text-ink">Organizer Dashboard</div>
-        <div className="text-2xs text-muted">Multi-hackathon · SaaS modes</div>
+        <div className="mt-1 truncate text-[12.5px] font-medium text-ink">
+          {portal?.hackathon?.name || "Judge Workspace"}
+        </div>
+        <div className="truncate text-2xs text-muted">
+          {portal?.session?.displayName || "No active hackathon"}
+        </div>
         <div className="mt-2.5 flex flex-wrap gap-1.5">
-          <Link
-            href="/participant"
-            className="inline-flex items-center gap-1 rounded-md border border-line bg-elevated px-2 py-1 text-[11px] font-medium text-muted transition-colors hover:border-accent/40 hover:text-ink"
-          >
-            <Code2 className="h-3 w-3" /> Participant
-          </Link>
-          <Link
-            href="/login"
+          {isOrganizer && (
+            <button
+              type="button"
+              onClick={openAccess}
+              className="inline-flex items-center gap-1 rounded-md border border-accent/35 bg-accent-soft px-2 py-1 text-[11px] font-medium text-accent hover:bg-accent/20"
+            >
+              <KeyRound className="h-3 w-3" /> Judge access
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={signOut}
             className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-[11px] text-faint transition-colors hover:border-line-strong hover:text-ink"
           >
-            Switch role
-          </Link>
+            <LogOut className="h-3 w-3" /> Sign out
+          </button>
         </div>
       </div>
       <div className="flex items-center justify-between px-1 text-[11px] text-faint">
@@ -127,6 +200,61 @@ function Workspace() {
           GitHub <ExternalLink className="h-3 w-3" />
         </a>
       </div>
+
+      <Modal
+        open={accessOpen}
+        onClose={() => setAccessOpen(false)}
+        title="2-Step Judge Access Control"
+        footer={<Button variant="ghost" onClick={() => setAccessOpen(false)}>Close</Button>}
+      >
+        <div className="space-y-4">
+          <div className="rounded-xl border border-line bg-page p-3.5">
+            <div className="label">Step 1 · Hackathon Code (reusable)</div>
+            <div className="mt-1.5 flex items-center justify-between gap-2">
+              <span className="font-mono text-[18px] font-semibold text-accent">{portal?.hackathon?.hackathonCode || "—"}</span>
+              {portal?.hackathon?.hackathonCode && <CopyButton value={portal.hackathon.hackathonCode} label="Copy" />}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="label">Step 2 · Issue a One-Time Judge PIN</div>
+            <div className="flex gap-2">
+              <input
+                className="input min-w-0 flex-1"
+                placeholder="Judge label (optional, e.g. Dr. Mehta)"
+                value={pinLabel}
+                onChange={(e) => setPinLabel(e.target.value)}
+              />
+              <Button variant="primary" loading={issuing} onClick={issuePin}>
+                Generate PIN
+              </Button>
+            </div>
+            {newPin && (
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-ok/40 bg-ok/10 px-3 py-2">
+                <span className="font-mono text-[16px] font-semibold text-ok">{newPin}</span>
+                <CopyButton value={newPin} label="Copy PIN" />
+              </div>
+            )}
+            <p className="text-2xs text-faint">Each PIN expires in 24h and is invalidated automatically as soon as one judge signs in with it.</p>
+          </div>
+
+          {codes.length > 0 && (
+            <div className="max-h-40 space-y-1.5 overflow-auto border-t border-line pt-3">
+              {codes.map((c, i) => (
+                <div key={i} className="flex items-center justify-between text-[12px]">
+                  <span className="font-mono text-muted">
+                    {c.hint} {c.label ? `(${c.label})` : ""}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    {c.usedBy && <span className="text-2xs text-faint">{c.usedBy}</span>}
+                    <Badge tone={c.status === "ACTIVE" ? "ok" : "neutral"}>{c.status}</Badge>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </Modal>
     </div>
   );
 }
