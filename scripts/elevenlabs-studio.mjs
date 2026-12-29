@@ -12,6 +12,7 @@
 //   node scripts/elevenlabs-studio.mjs scripts           # All 5 demo voiceovers in scripts/audio-scripts/
 //   node scripts/elevenlabs-studio.mjs sfx               # 8 UI sound effects -> public/audio/sfx/
 //   node scripts/elevenlabs-studio.mjs sfx-extended      # 38 extended UI, video transition, repo & ambient SFX (~11k credits, protects 50k for music by default)
+//   node scripts/elevenlabs-studio.mjs brand-video nemo-judge  # Full brand video narration + scene clips + custom /v1/music score
 //   node scripts/elevenlabs-studio.mjs briefing [id]     # Spoken audit briefing from data/store.json
 //   node scripts/elevenlabs-studio.mjs file <path>       # Convert a .txt/.md file into chunked MP3s
 //   node scripts/elevenlabs-studio.mjs pack <folder>     # Convert all .txt/.md files in a folder (respects 20k reserve)
@@ -27,6 +28,7 @@ const OUT_DIR = path.join(ROOT, "audio-output");
 const SFX_DIR = path.join(ROOT, "public", "audio", "sfx");
 const SCRIPTS_DIR = path.join(ROOT, "scripts", "audio-scripts");
 const LIBRARY_DIR = path.join(ROOT, "scripts", "audio-library");
+const BRAND_DIR = path.join(ROOT, "scripts", "brand-videos");
 
 const DEFAULT_VOICE_ID = process.env.ELEVENLABS_VOICE_ID?.trim() || "21m00Tcm4TlvDq8ikWAM";
 const DEFAULT_MODEL_ID = process.env.ELEVENLABS_MODEL_ID?.trim() || "eleven_multilingual_v2";
@@ -379,6 +381,81 @@ async function runSfxExtended() {
   return true;
 }
 
+async function generateMusic(prompt, lengthMs, outPath, forceInstrumental = true) {
+  const est = Math.ceil((lengthMs / 1000) * 60);
+  const ok = await assertBudget(est, path.basename(outPath));
+  if (!ok) return false;
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  const attempts = [
+    { model_id: "music_v2_5", output_format: "mp3_48000_192" },
+    { model_id: "music_v1", output_format: "mp3_44100_128" },
+  ];
+  let lastErr = null;
+  for (const cfg of attempts) {
+    try {
+      const res = await elFetch("/v1/music", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "audio/mpeg" },
+        body: JSON.stringify({
+          model_id: cfg.model_id,
+          prompt,
+          music_length_ms: lengthMs,
+          force_instrumental: forceInstrumental,
+          output_format: cfg.output_format,
+        }),
+      });
+      const buf = Buffer.from(await res.arrayBuffer());
+      fs.writeFileSync(outPath, buf);
+      console.log(`Saved MUSIC ${path.relative(ROOT, outPath)} (${(buf.length / 1024).toFixed(1)} KB, ${(lengthMs / 1000).toFixed(0)}s, ${cfg.model_id})`);
+      return true;
+    } catch (err) {
+      lastErr = err;
+      const msg = String(err.message || err);
+      if (msg.includes("HTTP 401") || msg.includes("HTTP 403")) break;
+    }
+  }
+  console.warn(`Could not generate ${path.basename(outPath)} via API (${lastErr?.message || "unknown error"}).`);
+  console.warn(`Paste this prompt in ElevenLabs Music web UI (${(lengthMs / 1000).toFixed(0)}s, Instrumental):\n  "${prompt}"`);
+  return true;
+}
+
+async function runBrandVideo(slug = "nemo-judge") {
+  const dir = path.join(BRAND_DIR, slug);
+  if (!fs.existsSync(dir)) throw new Error(`Brand video folder not found: scripts/brand-videos/${slug}`);
+  const outRoot = path.join(OUT_DIR, "brand-videos", slug);
+  const fullPath = path.join(dir, "narration-full.txt");
+  const scenesPath = path.join(dir, "narration-scenes.json");
+  const musicPath = path.join(dir, "music-prompts.json");
+
+  if (fs.existsSync(fullPath)) {
+    const text = fs.readFileSync(fullPath, "utf8").trim();
+    if (!(await synthesizeToFile(text, path.join(outRoot, "00-narration-full.mp3")))) return false;
+  }
+  if (fs.existsSync(scenesPath)) {
+    const data = JSON.parse(fs.readFileSync(scenesPath, "utf8"));
+    for (const scene of data.scenes || []) {
+      const target = path.join(outRoot, scene.file);
+      if (fs.existsSync(target)) {
+        console.log(`Skipping existing ${path.relative(ROOT, target)}`);
+        continue;
+      }
+      if (!(await synthesizeToFile(scene.text, target))) return false;
+    }
+  }
+  if (fs.existsSync(musicPath)) {
+    const data = JSON.parse(fs.readFileSync(musicPath, "utf8"));
+    for (const track of data.tracks || []) {
+      const target = path.join(outRoot, "music", track.file);
+      if (fs.existsSync(target)) {
+        console.log(`Skipping existing ${path.relative(ROOT, target)}`);
+        continue;
+      }
+      if (!(await generateMusic(track.prompt, track.lengthMs, target, track.forceInstrumental !== false))) return false;
+    }
+  }
+  return true;
+}
+
 async function runBriefings(targetId) {
   const storePath = path.join(ROOT, "data", "store.json");
   if (!fs.existsSync(storePath)) {
@@ -464,6 +541,15 @@ async function main() {
     return;
   }
 
+  if (cmd === "brand-video") {
+    const slug = arg || "nemo-judge";
+    console.log(`Building brand video audio kit for "${slug}" (protecting ${RESERVE_CREDITS.toLocaleString()} credits)...`);
+    await runBrandVideo(slug);
+    const after = await getQuota();
+    console.log("DONE -> Final Quota:", JSON.stringify(after, null, 2));
+    return;
+  }
+
   if (cmd === "briefing") {
     await runBriefings(arg);
     return;
@@ -510,7 +596,7 @@ async function main() {
     return;
   }
 
-  throw new Error(`Unknown command: ${cmd}. Use quota | voices | all-80k | showcase | library | scripts | sfx | sfx-extended | briefing [id] | file <path> | pack <folder>.`);
+  throw new Error(`Unknown command: ${cmd}. Use quota | voices | all-80k | showcase | library | scripts | sfx | sfx-extended | brand-video [slug] | briefing [id] | file <path> | pack <folder>.`);
 }
 
 main().catch((err) => {

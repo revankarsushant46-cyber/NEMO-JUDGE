@@ -1,0 +1,11 @@
+Every hackathon hits the same wall. Hundreds of repositories. Three minutes per judge. Broken links, missing licenses, buried claims—and no honest way to check what is actually real before the clock runs out.
+
+Handing blind AI a score sheet only trades rushed judging for confident guessing. Scores shouldn't come from vibes or hallucinations. They should come from verifiable evidence.
+
+Meet NEMO-JUDGE—open-source, evidence-first hackathon verification. No extra student accounts or passwords. Participants pick their hackathon, link the GitHub, Devpost, or Gmail account they registered with, and catch missing requirements before judging even begins.
+
+Every repository is pinned to an exact commit and checked deterministically first—license, CI, tests, and real structure. Then NVIDIA Nemotron three point five Super VL adds advisory analysis tied strictly to real evidence IDs. Unknown never becomes verified. Unscored never becomes zero. And human judges always make the final call.
+
+Organizers control judge access with two-step verification—a hackathon code plus a single-use expiring PIN enforced atomically in Neon Postgres. Ninety-seven automated tests and a ninety-three-case golden eval keep every run honest. When scoring wraps, export clean Excel, JSON, or Markdown sheets in one click.
+
+Verify the work. Reward the builders. Try NEMO-JUDGE live at nemo-judge dot vercel dot app, or explore the MIT-licensed codebase on GitHub today.

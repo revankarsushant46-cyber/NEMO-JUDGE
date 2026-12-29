@@ -1,0 +1,17 @@
+{
+  "project": "nemo-judge",
+  "tracks": [
+    {
+      "file": "nemo-judge-brand-score-92s.mp3",
+      "lengthMs": 92000,
+      "forceInstrumental": true,
+      "prompt": "Sleek modern tech brand launch soundtrack, dark obsidian minimalism inspired by Linear and Apple keynotes. Opens with subtle tension sub-pulse and delicate glass arpeggio for the first 25 seconds, smoothly lifts into a crisp confident 108 BPM electronic groove with tight muted percussion, glowing warm lime-bright synth plucks, and deep clean sub bass for the main product demo section from 25 to 78 seconds, then resolves gently into a spacious inspiring harmonic chord tail from 78 to 92 seconds. Clean studio master, plenty of midrange space for voiceover narration, zero vocals, instrumental."
+    },
+    {
+      "file": "nemo-judge-social-teaser-30s.mp3",
+      "lengthMs": 30000,
+      "forceInstrumental": true,
+      "prompt": "High-energy modern software launch teaser track, 118 BPM, sharp minimal cyber-electronic percussion, crisp tight bassline, bright confident futuristic synth lead hook dropping cleanly at 6 seconds, tight polished ending hit at 29 seconds. Instrumental, zero vocals, crystal-clear studio mix suitable for voiceover."
+    }
+  ]
+}

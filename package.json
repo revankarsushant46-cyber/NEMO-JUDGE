@@ -26,6 +26,7 @@
     "audio:scripts": "node scripts/elevenlabs-studio.mjs scripts",
     "audio:sfx": "node scripts/elevenlabs-studio.mjs sfx",
     "audio:sfx-extended": "node scripts/elevenlabs-studio.mjs sfx-extended",
+    "audio:brand-nemo": "node scripts/elevenlabs-studio.mjs brand-video nemo-judge",
     "audio:briefing": "node scripts/elevenlabs-studio.mjs briefing"
   },
   "dependencies": {
