@@ -13,6 +13,8 @@
 //   node scripts/elevenlabs-studio.mjs sfx               # 8 UI sound effects -> public/audio/sfx/
 //   node scripts/elevenlabs-studio.mjs sfx-extended      # 38 extended UI, video transition, repo & ambient SFX (~11k credits, protects 50k for music by default)
 //   node scripts/elevenlabs-studio.mjs brand-video nemo-judge  # Full brand video narration + scene clips + custom /v1/music score
+//   node scripts/elevenlabs-studio.mjs music-vault       # 12 full-length original instrumental tracks (~30 min total!)
+//   node scripts/elevenlabs-studio.mjs burn-all          # All 4 remaining brand videos + 12-track Music Vault album (skips existing!)
 //   node scripts/elevenlabs-studio.mjs briefing [id]     # Spoken audit briefing from data/store.json
 //   node scripts/elevenlabs-studio.mjs file <path>       # Convert a .txt/.md file into chunked MP3s
 //   node scripts/elevenlabs-studio.mjs pack <folder>     # Convert all .txt/.md files in a folder (respects 20k reserve)
@@ -29,6 +31,7 @@ const SFX_DIR = path.join(ROOT, "public", "audio", "sfx");
 const SCRIPTS_DIR = path.join(ROOT, "scripts", "audio-scripts");
 const LIBRARY_DIR = path.join(ROOT, "scripts", "audio-library");
 const BRAND_DIR = path.join(ROOT, "scripts", "brand-videos");
+const MUSIC_VAULT_PATH = path.join(ROOT, "scripts", "music-vault", "album.json");
 
 const DEFAULT_VOICE_ID = process.env.ELEVENLABS_VOICE_ID?.trim() || "21m00Tcm4TlvDq8ikWAM";
 const DEFAULT_MODEL_ID = process.env.ELEVENLABS_MODEL_ID?.trim() || "eleven_multilingual_v2";
@@ -382,9 +385,13 @@ async function runSfxExtended() {
 }
 
 async function generateMusic(prompt, lengthMs, outPath, forceInstrumental = true) {
-  const est = Math.ceil((lengthMs / 1000) * 60);
-  const ok = await assertBudget(est, path.basename(outPath));
-  if (!ok) return false;
+  // Check live server quota before each track so reserve stays accurate even for long albums
+  const live = await getQuota();
+  const est = Math.ceil((lengthMs / 1000) * 15);
+  if (live.remaining - est < RESERVE_CREDITS) {
+    console.log(`STOPPED before "${path.basename(outPath)}": ${live.remaining.toLocaleString()} left, reserve ${RESERVE_CREDITS.toLocaleString()} protected.`);
+    return false;
+  }
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   const attempts = [
     { model_id: "music_v2_5", output_format: "mp3_48000_192" },
@@ -452,6 +459,22 @@ async function runBrandVideo(slug = "nemo-judge") {
       }
       if (!(await generateMusic(track.prompt, track.lengthMs, target, track.forceInstrumental !== false))) return false;
     }
+  }
+  return true;
+}
+
+async function runMusicVault() {
+  if (!fs.existsSync(MUSIC_VAULT_PATH)) throw new Error("scripts/music-vault/album.json not found.");
+  const album = JSON.parse(fs.readFileSync(MUSIC_VAULT_PATH, "utf8"));
+  const outRoot = path.join(OUT_DIR, "music-vault");
+  for (const track of album.tracks || []) {
+    const target = path.join(outRoot, track.folder, track.file);
+    if (fs.existsSync(target)) {
+      console.log(`Skipping existing ${path.relative(ROOT, target)}`);
+      continue;
+    }
+    const ok = await generateMusic(track.prompt, track.lengthMs, target, true);
+    if (!ok) return false;
   }
   return true;
 }
@@ -550,6 +573,26 @@ async function main() {
     return;
   }
 
+  if (cmd === "music-vault") {
+    console.log(`Generating 12-track Music Vault (~30 min original music, protecting ${RESERVE_CREDITS.toLocaleString()} credits)...`);
+    await runMusicVault();
+    const after = await getQuota();
+    console.log("DONE -> Final Quota:", JSON.stringify(after, null, 2));
+    return;
+  }
+
+  if (cmd === "burn-all") {
+    console.log(`Running full studio pack: PaperPal + Prism + Splatfield + Prefill-lab brand videos + 12-track Music Vault (reserve: ${RESERVE_CREDITS.toLocaleString()})...`);
+    for (const slug of ["paperpal", "prism", "splatfield", "prefill-lab"]) {
+      const ok = await runBrandVideo(slug);
+      if (!ok) break;
+    }
+    await runMusicVault();
+    const after = await getQuota();
+    console.log("DONE -> Final Quota:", JSON.stringify(after, null, 2));
+    return;
+  }
+
   if (cmd === "briefing") {
     await runBriefings(arg);
     return;
@@ -596,7 +639,7 @@ async function main() {
     return;
   }
 
-  throw new Error(`Unknown command: ${cmd}. Use quota | voices | all-80k | showcase | library | scripts | sfx | sfx-extended | brand-video [slug] | briefing [id] | file <path> | pack <folder>.`);
+  throw new Error(`Unknown command: ${cmd}. Use quota | voices | all-80k | showcase | library | scripts | sfx | sfx-extended | brand-video [slug] | music-vault | burn-all | briefing [id] | file <path> | pack <folder>.`);
 }
 
 main().catch((err) => {

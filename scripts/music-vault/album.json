@@ -1,0 +1,77 @@
+{
+  "album": "Sushant Studio Vault — Original Royalty-Free Instrumental Pack",
+  "tracks": [
+    {
+      "folder": "01-coding-focus",
+      "file": "01-midnight-compile-180s.mp3",
+      "lengthMs": 180000,
+      "prompt": "Warm analog synthwave chillhop instrumental for deep late-night coding, 84 BPM, mellow Fender Rhodes electric piano chords, soft distant rain texture, deep gentle sub bass, relaxed crisp swung drums, zero vocals, seamless soothing flow."
+    },
+    {
+      "folder": "01-coding-focus",
+      "file": "02-obsidian-flow-state-180s.mp3",
+      "lengthMs": 180000,
+      "prompt": "Minimalist dark ambient electronica for intense software engineering focus, 92 BPM, hypnotic soft pulsing bass, subtle glowing glassy arpeggios, light crisp micro-percussion, smooth warm evolving pads, instrumental, zero vocals."
+    },
+    {
+      "folder": "01-coding-focus",
+      "file": "03-terminal-rain-lofi-180s.mp3",
+      "lengthMs": 180000,
+      "prompt": "Cozy nostalgic lo-fi hip hop study beat, 78 BPM, dusty vinyl warmth, soft jazzy acoustic guitar chords, muted gentle boom-bap snare, calm evening rain ambience in background, peaceful focused energy, instrumental, zero vocals."
+    },
+    {
+      "folder": "02-keynote-and-launch",
+      "file": "04-lime-horizon-keynote-120s.mp3",
+      "lengthMs": 120000,
+      "prompt": "Inspiring flagship tech product keynote soundtrack, 110 BPM, begins with sparse crystalline piano and warm analog pad, gradually introduces confident clean electronic percussion and soaring warm synth strings around 30 seconds, uplifting triumphant finale. Instrumental, zero vocals."
+    },
+    {
+      "folder": "02-keynote-and-launch",
+      "file": "05-zero-latency-launch-120s.mp3",
+      "lengthMs": 120000,
+      "prompt": "Bold modern SaaS launch video anthem, 118 BPM, sharp crisp hi-hats, punchy clean synth bassline, sleek futuristic lead plucks, energetic confident momentum ideal for fast product demos and UI showcases. Instrumental, zero vocals."
+    },
+    {
+      "folder": "02-keynote-and-launch",
+      "file": "06-build-in-public-anthem-120s.mp3",
+      "lengthMs": 120000,
+      "prompt": "Optimistic indie-electronic creator anthem, 112 BPM, sparkling clean guitar riffs blended with warm modern synth chords, driving uplifting clap rhythm, celebratory startup energy, polished radio-ready instrumental, zero vocals."
+    },
+    {
+      "folder": "03-ambient-cinema",
+      "file": "07-gaussian-drift-150s.mp3",
+      "lengthMs": 150000,
+      "prompt": "Expansive sci-fi cinematic ambient soundscape evoking glowing 3D particle clouds floating in space, lush sweeping harmonic pads, delicate sparkling bell tones, slow emotional orchestral warmth, beatless soaring atmosphere, instrumental, zero vocals."
+    },
+    {
+      "folder": "03-ambient-cinema",
+      "file": "08-deep-hydrophone-150s.mp3",
+      "lengthMs": 150000,
+      "prompt": "Ethereal underwater cinematic ambient track, serene deep oceanic sub drones, distant echoing crystalline piano notes, soft shimmering sonar textures, calm mysterious beauty, beatless atmospheric film score, instrumental, zero vocals."
+    },
+    {
+      "folder": "03-ambient-cinema",
+      "file": "09-orbital-dawn-150s.mp3",
+      "lengthMs": 150000,
+      "prompt": "Hopeful cinematic sunrise ambient score inspired by Interstellar and modern space documentaries, warm sustained cello-like synth pads, fragile repeating celesta motif growing gently in scale and wonder, zero vocals, instrumental."
+    },
+    {
+      "folder": "04-podcast-and-campus",
+      "file": "10-clean-tech-podcast-bed-150s.mp3",
+      "lengthMs": 150000,
+      "prompt": "Subtle warm modern tech podcast background bed, 96 BPM, understated muted bass groove, soft clean marimba plucks, gentle brushed shaker rhythm, unobtrusive wide midrange leaving crystal clarity for spoken conversation, instrumental, zero vocals."
+    },
+    {
+      "folder": "04-podcast-and-campus",
+      "file": "11-campus-golden-hour-150s.mp3",
+      "lengthMs": 150000,
+      "prompt": "Sunny feel-good acoustic pop lo-fi instrumental, 102 BPM, bright fingerpicked acoustic guitar, mellow electric bass, gentle tambourine and warm soft drums, nostalgic college evening sunset mood, zero vocals."
+    },
+    {
+      "folder": "04-podcast-and-campus",
+      "file": "12-hackathon-sprint-drive-150s.mp3",
+      "lengthMs": 150000,
+      "prompt": "Energetic focused synthwave retrowave coding sprint instrumental, 124 BPM, driving clean arpeggiated bassline, bright nostalgic glowing lead melody, punchy tight gated drums, motivating late-night hackathon finale vibe, zero vocals."
+    }
+  ]
+}

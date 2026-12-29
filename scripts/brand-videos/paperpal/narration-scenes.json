@@ -1,0 +1,10 @@
+{
+  "project": "paperpal",
+  "scenes": [
+    { "file": "scene-01-hook.mp3", "window": "00:00-00:12", "text": "Every submission morning on campus looks the same. Crowded print shops, lost WhatsApp PDFs, wrong page ranges, and students waiting twenty minutes just to print five pages." },
+    { "file": "scene-02-reveal.mp3", "window": "00:12-00:24", "text": "Meet PaperPal—smart campus printing built to eliminate the rush-hour queue." },
+    { "file": "scene-03-configure.mp3", "window": "00:24-00:40", "text": "Upload your document from anywhere in seconds. Choose black and white or color, double-sided layout, exact page ranges, and see your real price upfront before you ever walk to the counter." },
+    { "file": "scene-04-queue.mp3", "window": "00:40-00:54", "text": "On the shop side, every order arrives as a clean structured ticket—no duplicate messages, no mixed-up settings, and live status updates that ping you the moment your pages are ready for pickup." },
+    { "file": "scene-05-outro.mp3", "window": "00:54-01:15", "text": "Skip the crowd. Keep your deadline. Check out PaperPal on GitHub and bring smarter printing to your campus." }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "project": "prism",
+  "scenes": [
+    { "file": "scene-01-hook.mp3", "window": "00:00-00:13", "text": "Hardware reviews shouldn't live inside buried chat threads, renamed PDFs, and forgotten screenshots. One missed DRC note before fabrication can cost weeks of rework." },
+    { "file": "scene-02-reveal.mp3", "window": "00:13-00:25", "text": "Meet Prism—structured PCB design review built natively inside Jira with Atlassian Forge." },
+    { "file": "scene-03-workflow.mp3", "window": "00:25-00:44", "text": "Instead of forcing electrical engineers into another disconnected dashboard, Prism turns every schematic check, layout warning, and sign-off decision into a trackable artifact right where your team already works." },
+    { "file": "scene-04-audit.mp3", "window": "00:44-00:59", "text": "Every reviewer leaves clear feedback tied to the exact issue. Leads see readiness at a glance. Nothing moves to fabrication without a visible, auditable trail." },
+    { "file": "scene-05-outro.mp3", "window": "00:59-01:15", "text": "Build cleaner boards with fewer surprises. Explore Prism—open-source and MIT licensed—on GitHub today." }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "project": "prism",
+  "tracks": [
+    {
+      "file": "prism-brand-score-75s.mp3",
+      "lengthMs": 75000,
+      "forceInstrumental": true,
+      "prompt": "Precision engineering hardware keynote soundtrack, crisp minimal electronic minimalism, warm analog brass pads, subtle crystalline modular arpeggio evoking circuit precision, controlled steady 104 BPM pulse, confident clean build at 16 seconds, spacious authoritative resolution chord at 68 to 75 seconds. Instrumental, zero vocals, clean studio master for narration."
+    },
+    {
+      "file": "prism-social-teaser-30s.mp3",
+      "lengthMs": 30000,
+      "forceInstrumental": true,
+      "prompt": "Sleek futuristic tech engineering teaser, 112 BPM, tight metallic micro-percussion, clean deep analog bass, luminous minimal synth lead, crisp ending hit at 29 seconds. Instrumental, zero vocals."
+    }
+  ]
+}

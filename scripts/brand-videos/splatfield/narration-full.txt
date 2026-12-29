@@ -1,0 +1,9 @@
+Real-time 3D demos always look effortless on a flagship desktop GPU. Open them on a normal laptop, or ship one careless shader change, and frame times collapse silently.
+
+Meet Splatfield—an interactive WebGL2 Gaussian splatting laboratory with continuous performance benchmarking.
+
+No heavy native installs. Everything renders directly inside the browser so anyone can inspect scenes, camera movement, and visual fidelity across everyday hardware.
+
+Under the hood, repeatable performance checks turn subjective eyeballing into measurable numbers—catching sorting slowdowns, shader regressions, and memory spikes in continuous integration before they reach users.
+
+Push visual quality without guessing at frame time. Explore Splatfield—open-source and MIT licensed—on GitHub today.

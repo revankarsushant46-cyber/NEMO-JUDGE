@@ -1,0 +1,9 @@
+Every submission morning on campus looks the same. Crowded print shops, lost WhatsApp PDFs, wrong page ranges, and students waiting twenty minutes just to print five pages.
+
+Meet PaperPal—smart campus printing built to eliminate the rush-hour queue.
+
+Upload your document from anywhere in seconds. Choose black and white or color, double-sided layout, exact page ranges, and see your real price upfront before you ever walk to the counter.
+
+On the shop side, every order arrives as a clean structured ticket—no duplicate messages, no mixed-up settings, and live status updates that ping you the moment your pages are ready for pickup.
+
+Skip the crowd. Keep your deadline. Check out PaperPal on GitHub and bring smarter printing to your campus.

@@ -1,0 +1,9 @@
+Tuning large language model serving directly on rented GPU clusters is slow, expensive, and noisy. One scheduling mistake can explode tail latency before you even know why.
+
+Meet Prefill-lab—a Go-based LLM inference simulator built to make serving mechanics crystal clear.
+
+Explore prefill versus decode bottlenecks, chunked prefill, batching policies, and KV-cache pressure deterministically—without burning a single dollar of cloud GPU budget.
+
+Compare scheduling strategies side by side, isolate queue-depth tradeoffs in seconds, and build real systems intuition before touching production clusters.
+
+Understand the math before you pay for the compute. Explore Prefill-lab on GitHub today.
