@@ -37,7 +37,7 @@ jobs:
 
       - name: Checkout repository
         if: steps.check.outputs.configured == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install Vercel CLI
         if: steps.check.outputs.configured == 'true'
