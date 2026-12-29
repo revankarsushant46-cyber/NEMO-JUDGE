@@ -25,6 +25,7 @@
     "audio:library": "node scripts/elevenlabs-studio.mjs library",
     "audio:scripts": "node scripts/elevenlabs-studio.mjs scripts",
     "audio:sfx": "node scripts/elevenlabs-studio.mjs sfx",
+    "audio:sfx-extended": "node scripts/elevenlabs-studio.mjs sfx-extended",
     "audio:briefing": "node scripts/elevenlabs-studio.mjs briefing"
   },
   "dependencies": {

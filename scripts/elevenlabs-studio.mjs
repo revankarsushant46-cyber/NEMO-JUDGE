@@ -11,6 +11,7 @@
 //   node scripts/elevenlabs-studio.mjs library           # 10-part deep-dive audio library in scripts/audio-library/
 //   node scripts/elevenlabs-studio.mjs scripts           # All 5 demo voiceovers in scripts/audio-scripts/
 //   node scripts/elevenlabs-studio.mjs sfx               # 8 UI sound effects -> public/audio/sfx/
+//   node scripts/elevenlabs-studio.mjs sfx-extended      # 38 extended UI, video transition, repo & ambient SFX (~11k credits, protects 50k for music by default)
 //   node scripts/elevenlabs-studio.mjs briefing [id]     # Spoken audit briefing from data/store.json
 //   node scripts/elevenlabs-studio.mjs file <path>       # Convert a .txt/.md file into chunked MP3s
 //   node scripts/elevenlabs-studio.mjs pack <folder>     # Convert all .txt/.md files in a folder (respects 20k reserve)
@@ -200,8 +201,8 @@ async function synthesizeToFile(text, outPath, voiceId = DEFAULT_VOICE_ID) {
   return true;
 }
 
-async function generateSfx(prompt, durationSeconds, outPath) {
-  // Conservative estimate (~40 credits per second of generated SFX)
+async function generateSfx(prompt, durationSeconds, outPath, promptInfluence = 0.45) {
+  // Conservative estimate (~45 credits per second of generated SFX)
   const est = Math.ceil(durationSeconds * 45);
   const ok = await assertBudget(est, path.basename(outPath));
   if (!ok) return false;
@@ -209,11 +210,11 @@ async function generateSfx(prompt, durationSeconds, outPath) {
   const res = await elFetch("/v1/sound-generation", {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "audio/mpeg" },
-    body: JSON.stringify({ text: prompt, duration_seconds: durationSeconds, prompt_influence: 0.45 }),
+    body: JSON.stringify({ text: prompt, duration_seconds: durationSeconds, prompt_influence: promptInfluence }),
   });
   const buf = Buffer.from(await res.arrayBuffer());
   fs.writeFileSync(outPath, buf);
-  console.log(`Saved SFX ${path.relative(ROOT, outPath)} (${(buf.length / 1024).toFixed(1)} KB)`);
+  console.log(`Saved SFX ${path.relative(ROOT, outPath)} (${(buf.length / 1024).toFixed(1)} KB, ${durationSeconds}s)`);
   return true;
 }
 
@@ -293,6 +294,91 @@ async function runLibrary() {
   return true;
 }
 
+async function runSfxExtended() {
+  const groups = [
+    {
+      dir: path.join(ROOT, "public", "audio", "sfx-kit", "ui"),
+      influence: 0.5,
+      cues: [
+        ["click-soft.mp3", "Ultra-clean soft tactile minimal UI button micro-click, subtle modern web app sound", 0.5],
+        ["toggle-on.mp3", "Crisp warm subtle upward synth snap indicating toggle switch turned on, clean SaaS UI", 0.6],
+        ["toggle-off.mp3", "Soft muted downward snap indicating toggle switch turned off, minimal SaaS UI", 0.6],
+        ["modal-open.mp3", "Airy gentle frosted glass swoosh opening a clean modern dialog panel", 0.8],
+        ["modal-close.mp3", "Quiet smooth subtle air whoosh closing a dialog window, soft minimal UI", 0.7],
+        ["copy-copied.mp3", "Short bright crisp digital blip confirming text copied to clipboard", 0.6],
+        ["upload-start.mp3", "Soft clean rising harmonic shimmer signaling file upload started", 1.0],
+        ["upload-complete.mp3", "Rounded warm two-tone glass chime confirming upload succeeded", 1.2],
+        ["tab-switch.mp3", "Ultra-subtle crisp soft wooden tick switching navigation tabs in a minimal app", 0.5],
+        ["notification-soft.mp3", "Calm pleasant two-note celesta notification chime, unobtrusive developer app UI", 1.1],
+        ["delete-confirm.mp3", "Crisp dampened mechanical latch click followed by soft low fade, item removed", 0.9],
+        ["level-up-rank.mp3", "Clean ascending glowing synth triad celebrating top leaderboard rank, tasteful modern UI", 1.8],
+      ],
+    },
+    {
+      dir: path.join(OUT_DIR, "sfx-pack", "video-transitions"),
+      influence: 0.45,
+      cues: [
+        ["whoosh-fast.mp3", "Tight crisp cinematic air whoosh transition, clean dry studio sound", 1.0],
+        ["whoosh-deep.mp3", "Smooth wide low-end cinematic whoosh sweeping left to right for scene change", 1.8],
+        ["riser-tech-3s.mp3", "Clean futuristic subtle synth tension riser building smoothly to a soft cutoff", 3.0],
+        ["riser-cinema-6s.mp3", "Wide warm analog atmospheric swell riser building cleanly over six seconds", 6.0],
+        ["impact-sub-drop.mp3", "Deep tight controlled sub-bass logo reveal thump with clean short tail", 2.5],
+        ["glitch-digital.mp3", "Sharp crisp cyber data stutter glitch transition, clean modern motion graphics", 1.2],
+        ["shimmer-reveal.mp3", "Airy bright crystalline harmonic sparkle revealing a product title screen", 2.5],
+        ["camera-shutter.mp3", "Crisp modern mirrorless camera shutter snap, dry studio quality", 0.7],
+        ["typing-burst.mp3", "Clean tactile mechanical keyboard typing burst on linear switches, studio mic", 3.5],
+        ["terminal-boot.mp3", "Subtle retro-modern sci-fi workstation power-up hum ending in a clean soft tone", 3.0],
+      ],
+    },
+    {
+      dir: path.join(OUT_DIR, "sfx-pack", "repo-themed"),
+      influence: 0.45,
+      cues: [
+        ["nemo-judge-verdict.mp3", "Authoritative clean modern glass gavel resonance chord confirming final verdict", 2.2],
+        ["paperpal-printer-finish.mp3", "Gentle smooth paper slide feed finishing with a cheerful crisp service bell ding", 2.8],
+        ["prism-pcb-lock.mp3", "Precision electronic relay click locking into place with soft harmonic confirmation", 1.8],
+        ["splatfield-warp-in.mp3", "Shimmering spatial 3D ethereal sweep expanding cleanly like particles rendering", 2.6],
+        ["prefill-lab-pulse.mp3", "Smooth futuristic rhythmic GPU compute pulse swelling gently then fading clean", 2.5],
+        ["security-shield-on.mp3", "Warm resonant futuristic harmonic seal chime signaling protection enabled", 2.0],
+      ],
+    },
+    {
+      dir: path.join(OUT_DIR, "ambient"),
+      influence: 0.35,
+      cues: [
+        ["deep-space-drone.mp3", "Warm minimal dark sci-fi ambient pad drone, calm seamless background bed for coding or video", 20.0],
+        ["rain-on-glass-night.mp3", "Gentle realistic soft rain falling steadily against a bedroom window glass at night, cozy calm", 22.0],
+        ["cyber-server-room-soft.mp3", "Subtle calm low-frequency futuristic data center ventilation hum, gentle focus white noise", 18.0],
+        ["analog-synth-bed-calm.mp3", "Soft glowing warm analog lo-fi synth pad chord sustaining peacefully, zero percussion", 20.0],
+        ["ocean-underwater-ambient.mp3", "Peaceful deep underwater ocean hydrophone ambiance with gentle distant currents", 20.0],
+        ["coffee-shop-murmur.mp3", "Cozy soft distant cafe room tone with gentle indistinguishable murmur and occasional quiet cup", 20.0],
+        ["fireplace-warm-crackle.mp3", "Gentle cozy indoor wood fireplace softly crackling with warm steady embers", 20.0],
+        ["forest-wind-subtle.mp3", "Calm evening breeze rustling gently through tall pine trees, peaceful natural atmosphere", 20.0],
+        ["vinyl-crackle-warm.mp3", "Warm clean subtle analog vinyl record surface crackle and soft tape hiss texture loop", 18.0],
+        ["thunder-distant-rain.mp3", "Soft distant rolling thunder echoing far away over calm steady gentle rainfall", 22.0],
+      ],
+    },
+  ];
+  let saved = 0;
+  for (const group of groups) {
+    for (const [name, prompt, dur] of group.cues) {
+      const target = path.join(group.dir, name);
+      if (fs.existsSync(target)) {
+        console.log(`Skipping existing ${path.relative(ROOT, target)}`);
+        continue;
+      }
+      const cont = await generateSfx(prompt, dur, target, group.influence);
+      if (!cont) {
+        console.log(`Music reserve reached cleanly after ${saved} new clip(s).`);
+        return false;
+      }
+      saved++;
+    }
+  }
+  console.log(`Extended SFX & ambient pack complete: ${saved} new clip(s) saved.`);
+  return true;
+}
+
 async function runBriefings(targetId) {
   const storePath = path.join(ROOT, "data", "store.json");
   if (!fs.existsSync(storePath)) {
@@ -364,6 +450,20 @@ async function main() {
     return;
   }
 
+  if (cmd === "sfx-extended") {
+    // Protect at least 50,000 credits for ElevenLabs Music unless user explicitly passes --reserve=
+    if (!reserveFlag) {
+      const targetReserve = Math.max(RESERVE_CREDITS, 50_000);
+      const q = await getQuota();
+      trackedSpendable = Math.max(0, q.remaining - targetReserve);
+      console.log(`Quota: ${q.remaining.toLocaleString()} left | Protected for music: ${targetReserve.toLocaleString()} | Spendable for extended SFX: ${trackedSpendable.toLocaleString()}`);
+    }
+    await runSfxExtended();
+    const after = await getQuota();
+    console.log("DONE -> Final Quota:", JSON.stringify(after, null, 2));
+    return;
+  }
+
   if (cmd === "briefing") {
     await runBriefings(arg);
     return;
@@ -410,7 +510,7 @@ async function main() {
     return;
   }
 
-  throw new Error(`Unknown command: ${cmd}. Use quota | voices | all-80k | showcase | library | scripts | sfx | briefing [id] | file <path> | pack <folder>.`);
+  throw new Error(`Unknown command: ${cmd}. Use quota | voices | all-80k | showcase | library | scripts | sfx | sfx-extended | briefing [id] | file <path> | pack <folder>.`);
 }
 
 main().catch((err) => {
