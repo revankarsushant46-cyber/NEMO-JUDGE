@@ -6,9 +6,11 @@
 // Commands:
 //   node scripts/elevenlabs-studio.mjs quota
 //   node scripts/elevenlabs-studio.mjs voices
+//   node scripts/elevenlabs-studio.mjs all-80k           # Full studio run (scripts + sfx + briefings + 10-part library) keeping 20k reserved
 //   node scripts/elevenlabs-studio.mjs showcase          # Runs scripts + sfx + briefing while keeping 20k credits reserved
+//   node scripts/elevenlabs-studio.mjs library           # 10-part deep-dive audio library in scripts/audio-library/
 //   node scripts/elevenlabs-studio.mjs scripts           # All 5 demo voiceovers in scripts/audio-scripts/
-//   node scripts/elevenlabs-studio.mjs sfx               # 6 UI sound effects -> public/audio/sfx/
+//   node scripts/elevenlabs-studio.mjs sfx               # 8 UI sound effects -> public/audio/sfx/
 //   node scripts/elevenlabs-studio.mjs briefing [id]     # Spoken audit briefing from data/store.json
 //   node scripts/elevenlabs-studio.mjs file <path>       # Convert a .txt/.md file into chunked MP3s
 //   node scripts/elevenlabs-studio.mjs pack <folder>     # Convert all .txt/.md files in a folder (respects 20k reserve)
@@ -23,6 +25,7 @@ const ROOT = process.cwd();
 const OUT_DIR = path.join(ROOT, "audio-output");
 const SFX_DIR = path.join(ROOT, "public", "audio", "sfx");
 const SCRIPTS_DIR = path.join(ROOT, "scripts", "audio-scripts");
+const LIBRARY_DIR = path.join(ROOT, "scripts", "audio-library");
 
 const DEFAULT_VOICE_ID = process.env.ELEVENLABS_VOICE_ID?.trim() || "21m00Tcm4TlvDq8ikWAM";
 const DEFAULT_MODEL_ID = process.env.ELEVENLABS_MODEL_ID?.trim() || "eleven_multilingual_v2";
@@ -260,10 +263,32 @@ async function runSfx() {
     ["pin-generated.mp3", "Short crisp mechanical vault click followed by a soft digital lock chime", 1.1],
     ["paperpal-ready.mp3", "Friendly upbeat crisp bell chime with subtle paper rustle for print order ready alert", 1.5],
     ["vibrawisk-sonar.mp3", "Subtle deep underwater hydrophone sonar pulse echoing gently, biomimetic sensor demo", 2.4],
+    ["export-ready.mp3", "Soft satisfying crystalline confirmation chime for downloading a completed report", 1.0],
+    ["error-blocked.mp3", "Short muted low woodblock double-thud signaling a blocked action, subtle professional UI", 0.9],
   ];
   for (const [name, prompt, dur] of cues) {
     const cont = await generateSfx(prompt, dur, path.join(SFX_DIR, name));
     if (!cont) return false;
+  }
+  return true;
+}
+
+async function runLibrary() {
+  if (!fs.existsSync(LIBRARY_DIR)) throw new Error("scripts/audio-library directory not found.");
+  const files = fs.readdirSync(LIBRARY_DIR).filter((f) => /\.(txt|md)$/i.test(f)).sort();
+  for (const file of files) {
+    const cleaned = stripMarkdown(fs.readFileSync(path.join(LIBRARY_DIR, file), "utf8"));
+    if (cleaned.length < 20) continue;
+    const base = path.basename(file, path.extname(file)).replace(/[^a-z0-9-_]/gi, "-");
+    const chunks = chunkText(cleaned);
+    for (let i = 0; i < chunks.length; i++) {
+      const part = chunks.length > 1 ? `-part${String(i + 1).padStart(2, "0")}` : "";
+      const cont = await synthesizeToFile(chunks[i], path.join(OUT_DIR, "library", `${base}${part}.mp3`));
+      if (!cont) {
+        console.log("Music reserve reached cleanly — stopping before touching reserved credits.");
+        return false;
+      }
+    }
   }
   return true;
 }
@@ -301,6 +326,17 @@ async function main() {
     return;
   }
 
+  if (cmd === "all-80k") {
+    console.log(`Running full 80k ElevenLabs Studio bundle (protecting ${RESERVE_CREDITS.toLocaleString()} credits for music)...`);
+    const okScripts = await runScripts();
+    const okSfx = okScripts ? await runSfx() : false;
+    const okBriefings = okSfx ? await runBriefings() : false;
+    if (okBriefings) await runLibrary();
+    const after = await getQuota();
+    console.log("DONE -> Final Quota:", JSON.stringify(after, null, 2));
+    return;
+  }
+
   if (cmd === "showcase") {
     console.log(`Running full audio showcase (keeping ${RESERVE_CREDITS.toLocaleString()} credits reserved for music)...`);
     await runScripts();
@@ -308,6 +344,13 @@ async function main() {
     await runBriefings();
     const after = await getQuota();
     console.log("DONE -> Final Quota:", JSON.stringify(after, null, 2));
+    return;
+  }
+
+  if (cmd === "library") {
+    await runLibrary();
+    const after = await getQuota();
+    console.log("Remaining:", after.remaining.toLocaleString(), "| Music reserve protected:", RESERVE_CREDITS.toLocaleString());
     return;
   }
 
@@ -367,7 +410,7 @@ async function main() {
     return;
   }
 
-  throw new Error(`Unknown command: ${cmd}. Use quota | voices | showcase | scripts | sfx | briefing [id] | file <path> | pack <folder>.`);
+  throw new Error(`Unknown command: ${cmd}. Use quota | voices | all-80k | showcase | library | scripts | sfx | briefing [id] | file <path> | pack <folder>.`);
 }
 
 main().catch((err) => {

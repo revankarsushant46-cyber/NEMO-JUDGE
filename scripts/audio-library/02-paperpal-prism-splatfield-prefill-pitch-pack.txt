@@ -1,0 +1,43 @@
+Portfolio Engineering Pitch Pack. Concise, interview-ready technical narratives covering PaperPal, Prism, Splatfield, Prefill Lab, Waymark Navigator, ContextOS, and Vibrawisk.
+
+Project One: PaperPal, Smart Campus Printing Operating System.
+Problem. On college campuses, the eight-forty-five AM printing rush creates brutal bottlenecks. Students crowd tiny xerox shops sending PDFs through fragmented chat apps, guessing duplex pricing, and waiting without knowing when their job is ready.
+Solution. PaperPal connects students and print shops through a mobile-first web operating system built with TypeScript, Vite, Firebase, and Server-Sent Events. Students upload PDFs directly from their phones, pass pre-flight formatting checks, and unlock Print One, Xerox the Rest bulk pricing optimization that dramatically lowers costs for multi-copy assignments and lab manuals.
+Technical highlights. Instead of naive client polling, PaperPal pushes live order state transitions over Server-Sent Events so students see exact queue positions and estimated completion times in real time. Dynamic geolocation computes distances to nearby print shops. Post-order ratings enforce secure review validation tied to real completed orders, while a twenty-four-hour escrow flow protects both students and shop operators.
+Interview talking point. Highlight how SSE gives one-way low-overhead real-time updates that play cleanly with HTTP infrastructure and reconnect automatically, unlike over-engineered WebSockets for order-status feeds. Also note how cleanly separating security specs and automated tests prevents forged reviews and price manipulation.
+Next improvement. Add an open-source license file, strip temporary local mobile artifacts from version control, and add explicit idempotency keys on checkout webhooks to prevent duplicate print charges on flaky campus networks.
+
+Project Two: Prism, PCB Engineering Change-Review Workbench.
+Problem. Hardware revisions move far more slowly than software pull requests. When electrical engineers update a printed circuit board, comparing bills of materials, component placements, power estimates, and thermal budgets across disconnected spreadsheets risks expensive manufacturing respins.
+Solution. Prism embeds structured hardware change review directly inside Jira using Atlassian Forge. Teams import BOM and component-placement revisions, inspect deterministic diffs, trace power and thermal estimates back to supporting engineering evidence, and route sign-offs through formal Jira approval workflows.
+Technical highlights. One standout engineering detail in Prism is retry safety around Jira task creation. When an external API times out after accepting a request, naive retry loops spawn duplicate review tickets and confuse hardware approvers. Prism explicitly guards against uncertain creation outcomes so retries remain idempotent and approval boards stay trustworthy.
+Interview talking point. Compare Prism directly to software code review: hardware diffs need structured domain units like wattage, thermal headroom, and part availability—not plain text lines—and integrating inside Jira meets engineers where compliance audits already happen.
+
+Project Three: Splatfield, Browser-First 3D Gaussian Splatting Lab.
+Problem. Graphics teams testing real-time three-D Gaussian splatting often rely on heavy native C++ toolchains and subjective eyeball comparisons, making regressions easy to miss between commits.
+Solution. Splatfield delivers an anisotropic WebGL2 Gaussian splatting laboratory directly in the browser. Users import PLY scenes, replay deterministic camera trajectories, compare visual outputs and frame timings side by side, and enforce reproducible performance budgets inside continuous integration.
+Technical highlights. Deterministic camera paths eliminate noisy manual mouse input so benchmark deltas reflect genuine shader or sorting changes. Running inside WebGL2 forces disciplined GPU memory layout, careful depth sorting, and shader optimization without hiding behind desktop drivers.
+Interview talking point. Discuss how shifting graphics regression checks into CI transforms performance from a late firefighting phase into an objective merge gate, much like unit tests protect backend correctness.
+
+Project Four: Prefill Lab, Trace-Driven LLM Inference Systems Simulator.
+Problem. Operating GPU fleets for large language model serving is extraordinarily expensive, and guessing how scheduling policies behave under spiky traffic wastes real compute budget.
+Solution. Built in Go, Prefill Lab simulates trace-driven LLM inference systems to explore fleet and scheduler tradeoffs. It models KV-cache memory pressure, prefill and decode disaggregation, bounded backfill scheduling, time-to-first-token latency, inter-token latency, and strict service-level-objective goodput.
+Technical highlights. Writing the simulator in Go enables fast, deterministic sweeps across huge parameter spaces, producing reproducible Pareto frontiers comparing throughput against tail latency. Instead of relying on simplistic average utilization, it focuses on goodput—the fraction of requests actually meeting both TTFT and ITL targets.
+Interview talking point. Explain why disaggregating prefill from decode matters: prefill is compute-bound and saturates tensor cores with large prompt batches, while decode is memory-bandwidth-bound and sensitive to stalling behind long prompts. Disaggregation lets each pool scale independently and protects interactive latency.
+
+Project Five: Waymark Navigator, Local-First Web Navigation Engine.
+Problem. Automated browser workflows break silently when websites reorganize links or change intermediate routes.
+Solution. Waymark Navigator is an experimental local-first navigation engine built with Node.js, Playwright, and Chromium. It discovers and maps eligible links within an explicit safety boundary, computes optimal traversal paths using Dijkstra's shortest-path algorithm, exports reusable route presets, verifies each navigation step, and audits route drift over time.
+Technical highlights. Treating navigation as an explicit weighted graph separates route discovery from replay verification, making broken paths immediately diagnosable rather than opaque selector timeouts. Explicit safety boundaries prevent runaway crawling outside authorized origins.
+
+Project Six: ContextOS, Local-First Workspace Recovery Toolkit.
+Problem. Reboots, crashes, and context switches across multiple projects destroy hours of working memory—open directories, browser tabs, documents, and terminal paths disappear instantly.
+Solution. ContextOS is a Python-based local-first toolkit for Windows and macOS that captures working state as portable snapshots. Developers can save snapshots, diff changes across revisions, and restore resources in a controlled priority order so critical windows return first.
+Interview talking point. Emphasize cross-platform abstraction tradeoffs between Windows and macOS process inspection, safe snapshot serialization without leaking sensitive environment tokens, and priority-ordered restoration so machines never choke launching thirty heavy apps simultaneously.
+
+Project Seven: Vibrawisk, Biomimetic Seal-Whisker Sensing Workbench.
+Problem. Exploring bio-inspired hydrodynamic flow sensing usually requires expensive custom laboratory rigs and opaque desktop plotting scripts.
+Solution. Vibrawisk connects Arduino Uno and piezoelectric sensor experiments directly to a TypeScript web interface via Web Serial. Researchers inspect live vibration waveforms, test simulated directional disturbance patterns inspired by seal whiskers, and export labeled datasets for downstream ML analysis.
+Interview talking point. Highlight the full vertical slice from physical analog piezo signal through microcontroller serial framing to browser-based real-time visualization and clean labeled data export—demonstrating comfort bridging hardware, firmware, and modern web UI.
+
+Closing tip for interviews. Pick one flagship story—usually NEMO-JUDGE for full-stack AI systems, Prefill Lab for infrastructure, or Prism for enterprise workflow engineering—and walk through the exact problem, concrete tradeoff, unexpected real-world bug, measured outcome, and next step if traffic grew one hundred times.

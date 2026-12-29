@@ -21,6 +21,8 @@
     "db:up": "docker compose up -d db",
     "db:down": "docker compose down",
     "audio:quota": "node scripts/elevenlabs-studio.mjs quota",
+    "audio:all-80k": "node scripts/elevenlabs-studio.mjs all-80k",
+    "audio:library": "node scripts/elevenlabs-studio.mjs library",
     "audio:scripts": "node scripts/elevenlabs-studio.mjs scripts",
     "audio:sfx": "node scripts/elevenlabs-studio.mjs sfx",
     "audio:briefing": "node scripts/elevenlabs-studio.mjs briefing"
