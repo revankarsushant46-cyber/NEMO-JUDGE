@@ -1,27 +1,40 @@
 #!/usr/bin/env node
 // NEMO-JUDGE ElevenLabs Audio Studio CLI (zero dependencies, Node 19+).
-// Reads ELEVENLABS_API_KEY strictly from environment or local .env.local (never prints it).
+// Reads ELEVENLABS_API_KEY from env, .env.local, OR prompts with masked input right in your terminal.
+// Built-in safety reserve (default: 20,000 credits) so your music budget stays untouched!
 //
 // Commands:
 //   node scripts/elevenlabs-studio.mjs quota
 //   node scripts/elevenlabs-studio.mjs voices
-//   node scripts/elevenlabs-studio.mjs scripts           # Generate all demo voiceovers in scripts/audio-scripts/
-//   node scripts/elevenlabs-studio.mjs sfx               # Generate UI sound effects into public/audio/sfx/
-//   node scripts/elevenlabs-studio.mjs file <path>       # Turn any .txt/.md file into chunked MP3s (burn remaining credits usefully!)
-//   node scripts/elevenlabs-studio.mjs briefing <id>     # Generate an executive audio briefing for a submission from data/store.json
+//   node scripts/elevenlabs-studio.mjs showcase          # Runs scripts + sfx + briefing while keeping 20k credits reserved
+//   node scripts/elevenlabs-studio.mjs scripts           # All 5 demo voiceovers in scripts/audio-scripts/
+//   node scripts/elevenlabs-studio.mjs sfx               # 6 UI sound effects -> public/audio/sfx/
+//   node scripts/elevenlabs-studio.mjs briefing [id]     # Spoken audit briefing from data/store.json
+//   node scripts/elevenlabs-studio.mjs file <path>       # Convert a .txt/.md file into chunked MP3s
+//   node scripts/elevenlabs-studio.mjs pack <folder>     # Convert all .txt/.md files in a folder (respects 20k reserve)
+//
+// Optional flag: --reserve=20000  (override protected reserve credits)
 
 import fs from "node:fs";
 import path from "node:path";
+import readline from "node:readline";
 
 const ROOT = process.cwd();
 const OUT_DIR = path.join(ROOT, "audio-output");
 const SFX_DIR = path.join(ROOT, "public", "audio", "sfx");
 const SCRIPTS_DIR = path.join(ROOT, "scripts", "audio-scripts");
 
-// Default high-clarity narrator voice ("Rachel" / override via ELEVENLABS_VOICE_ID).
 const DEFAULT_VOICE_ID = process.env.ELEVENLABS_VOICE_ID?.trim() || "21m00Tcm4TlvDq8ikWAM";
 const DEFAULT_MODEL_ID = process.env.ELEVENLABS_MODEL_ID?.trim() || "eleven_multilingual_v2";
 const CHUNK_LIMIT = 4500;
+
+const rawArgs = process.argv.slice(2);
+const reserveFlag = rawArgs.find((a) => a.startsWith("--reserve="));
+const RESERVE_CREDITS = Math.max(
+  0,
+  Number(reserveFlag ? reserveFlag.split("=")[1] : process.env.ELEVENLABS_RESERVE_CREDITS || 20_000) || 20_000
+);
+const positionalArgs = rawArgs.filter((a) => !a.startsWith("--"));
 
 function loadEnvLocal() {
   const envPath = path.join(ROOT, ".env.local");
@@ -37,15 +50,54 @@ function loadEnvLocal() {
   }
 }
 
+function promptHidden(question) {
+  return new Promise((resolve, reject) => {
+    if (!process.stdin.isTTY) {
+      reject(new Error("ELEVENLABS_API_KEY is not set and terminal is non-interactive."));
+      return;
+    }
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: true });
+    process.stdout.write(question);
+    let value = "";
+    const onData = (charBuf) => {
+      const ch = charBuf.toString("utf8");
+      if (ch === "\n" || ch === "\r" || ch === "\u0004") {
+        process.stdin.removeListener("data", onData);
+        if (process.stdin.isTTY) process.stdin.setRawMode(false);
+        process.stdout.write("\n");
+        rl.close();
+        resolve(value.trim());
+      } else if (ch === "\u0003") {
+        process.stdout.write("\n");
+        process.exit(130);
+      } else if (ch === "\u007f" || ch === "\b") {
+        if (value.length > 0) value = value.slice(0, -1);
+      } else {
+        value += ch;
+      }
+    };
+    if (process.stdin.isTTY) process.stdin.setRawMode(true);
+    process.stdin.on("data", onData);
+  });
+}
+
 loadEnvLocal();
 
-const API_KEY = process.env.ELEVENLABS_API_KEY?.trim();
-if (!API_KEY || /^your_|placeholder/i.test(API_KEY)) {
-  console.error("ELEVENLABS_API_KEY is missing. Add it to .env.local (never commit it) and re-run.");
-  process.exit(1);
+let API_KEY = process.env.ELEVENLABS_API_KEY?.trim() || "";
+if (/^your_|placeholder/i.test(API_KEY)) API_KEY = "";
+
+async function ensureApiKey() {
+  if (API_KEY) return API_KEY;
+  const entered = await promptHidden("Paste your ElevenLabs API key (input hidden, not saved to disk): ");
+  if (!entered || entered.length < 10) {
+    throw new Error("No valid ElevenLabs API key entered.");
+  }
+  API_KEY = entered;
+  return API_KEY;
 }
 
 async function elFetch(endpoint, opts = {}) {
+  await ensureApiKey();
   const res = await fetch(`https://api.elevenlabs.io${endpoint}`, {
     ...opts,
     headers: {
@@ -54,10 +106,42 @@ async function elFetch(endpoint, opts = {}) {
     },
   });
   if (!res.ok) {
-    const body = (await res.text()).slice(0, 300);
+    const body = (await res.text()).slice(0, 300).replaceAll(API_KEY, "[REDACTED]");
     throw new Error(`ElevenLabs HTTP ${res.status}: ${body}`);
   }
   return res;
+}
+
+async function getQuota() {
+  const data = await (await elFetch("/v1/user/subscription")).json();
+  const used = data.character_count ?? 0;
+  const limit = data.character_limit ?? 0;
+  const remaining = Math.max(0, limit - used);
+  return {
+    tier: data.tier,
+    used,
+    limit,
+    remaining,
+    spendable: Math.max(0, remaining - RESERVE_CREDITS),
+    reserveProtected: RESERVE_CREDITS,
+    resetsUnix: data.next_character_count_reset_unix,
+  };
+}
+
+let trackedSpendable = null;
+
+async function assertBudget(estimatedCredits, label) {
+  if (trackedSpendable === null) {
+    const q = await getQuota();
+    trackedSpendable = q.spendable;
+    console.log(`Quota: ${q.remaining.toLocaleString()} left | Reserve protected for music: ${RESERVE_CREDITS.toLocaleString()} | Spendable now: ${q.spendable.toLocaleString()}`);
+  }
+  if (estimatedCredits > trackedSpendable) {
+    console.log(`STOPPED before "${label}": needs ~${estimatedCredits.toLocaleString()} credits, only ${trackedSpendable.toLocaleString()} spendable above your ${RESERVE_CREDITS.toLocaleString()} music reserve.`);
+    return false;
+  }
+  trackedSpendable -= estimatedCredits;
+  return true;
 }
 
 function chunkText(text, maxLen = CHUNK_LIMIT) {
@@ -73,7 +157,6 @@ function chunkText(text, maxLen = CHUNK_LIMIT) {
     if (p.length <= maxLen) {
       current += (current ? "\n\n" : "") + p;
     } else {
-      // Split oversized paragraph on sentence boundaries
       for (const s of p.split(/(?<=[.!?])\s+/)) {
         if (current && current.length + s.length + 1 > maxLen) {
           chunks.push(current.trim());
@@ -87,7 +170,17 @@ function chunkText(text, maxLen = CHUNK_LIMIT) {
   return chunks;
 }
 
+function stripMarkdown(raw) {
+  return raw
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/[#*_>`~]/g, "")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .trim();
+}
+
 async function synthesizeToFile(text, outPath, voiceId = DEFAULT_VOICE_ID) {
+  const ok = await assertBudget(text.length, path.basename(outPath));
+  if (!ok) return false;
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   const res = await elFetch(`/v1/text-to-speech/${encodeURIComponent(voiceId)}`, {
     method: "POST",
@@ -101,9 +194,14 @@ async function synthesizeToFile(text, outPath, voiceId = DEFAULT_VOICE_ID) {
   const buf = Buffer.from(await res.arrayBuffer());
   fs.writeFileSync(outPath, buf);
   console.log(`Saved ${path.relative(ROOT, outPath)} (${(buf.length / 1024).toFixed(1)} KB, ${text.length} chars)`);
+  return true;
 }
 
 async function generateSfx(prompt, durationSeconds, outPath) {
+  // Conservative estimate (~40 credits per second of generated SFX)
+  const est = Math.ceil(durationSeconds * 45);
+  const ok = await assertBudget(est, path.basename(outPath));
+  if (!ok) return false;
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   const res = await elFetch("/v1/sound-generation", {
     method: "POST",
@@ -113,13 +211,14 @@ async function generateSfx(prompt, durationSeconds, outPath) {
   const buf = Buffer.from(await res.arrayBuffer());
   fs.writeFileSync(outPath, buf);
   console.log(`Saved SFX ${path.relative(ROOT, outPath)} (${(buf.length / 1024).toFixed(1)} KB)`);
+  return true;
 }
 
 function buildBriefingText(sub) {
   const stats = sub.stats || {};
   const missing = (sub.latestFindings || []).filter((f) => f.status === "MISSING" || f.status === "CONTRADICTED");
   const lastAi = sub.auditRuns?.[0]?.ai;
-  const parts = [
+  return [
     `Executive audit briefing for ${sub.name}.`,
     `Repository: ${sub.owner} slash ${sub.repo}. License: ${sub.licenseSpdx || "not detected"}.`,
     stats.requirementsApplicable
@@ -132,94 +231,143 @@ function buildBriefingText(sub) {
     lastAi?.overallAssessment ? `AI-assisted advisory summary: ${lastAi.overallAssessment}` : "",
     lastAi?.judgeQuestions?.length ? `Suggested question for the team: ${lastAi.judgeQuestions[0]}` : "",
     "All AI conclusions remain advisory. Human judges make the final decision.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+async function runScripts() {
+  if (!fs.existsSync(SCRIPTS_DIR)) throw new Error("scripts/audio-scripts directory not found.");
+  const files = fs.readdirSync(SCRIPTS_DIR).filter((f) => /\.(txt|md)$/i.test(f)).sort();
+  for (const file of files) {
+    const text = fs.readFileSync(path.join(SCRIPTS_DIR, file), "utf8").trim();
+    const base = file.replace(/\.(txt|md)$/i, "");
+    const chunks = chunkText(text);
+    for (let i = 0; i < chunks.length; i++) {
+      const suffix = chunks.length > 1 ? `-part${i + 1}` : "";
+      const cont = await synthesizeToFile(chunks[i], path.join(OUT_DIR, "demos", `${base}${suffix}.mp3`));
+      if (!cont) return false;
+    }
+  }
+  return true;
+}
+
+async function runSfx() {
+  const cues = [
+    ["audit-complete.mp3", "Clean futuristic soft glass chime confirming a completed scan, minimal UI notification sound", 1.2],
+    ["check-verified.mp3", "Subtle crisp bright marimba ping for a passed verification check, modern software UI", 0.8],
+    ["warning-alert.mp3", "Gentle warm low synth double-tap warning notification, calm professional developer UI", 1.0],
+    ["pin-generated.mp3", "Short crisp mechanical vault click followed by a soft digital lock chime", 1.1],
+    ["paperpal-ready.mp3", "Friendly upbeat crisp bell chime with subtle paper rustle for print order ready alert", 1.5],
+    ["vibrawisk-sonar.mp3", "Subtle deep underwater hydrophone sonar pulse echoing gently, biomimetic sensor demo", 2.4],
   ];
-  return parts.filter(Boolean).join(" ");
+  for (const [name, prompt, dur] of cues) {
+    const cont = await generateSfx(prompt, dur, path.join(SFX_DIR, name));
+    if (!cont) return false;
+  }
+  return true;
+}
+
+async function runBriefings(targetId) {
+  const storePath = path.join(ROOT, "data", "store.json");
+  if (!fs.existsSync(storePath)) {
+    console.log("Skipping briefings (data/store.json not found locally).");
+    return true;
+  }
+  const db = JSON.parse(fs.readFileSync(storePath, "utf8"));
+  const subs = targetId ? db.submissions.filter((s) => s.id === targetId) : db.submissions;
+  if (!subs.length) throw new Error(`Submission "${targetId}" not found.`);
+  for (const sub of subs) {
+    const cont = await synthesizeToFile(buildBriefingText(sub), path.join(OUT_DIR, "briefings", `${sub.id}.mp3`));
+    if (!cont) return false;
+  }
+  return true;
 }
 
 async function main() {
-  const [cmd, arg] = process.argv.slice(2);
+  const [cmd = "quota", arg] = positionalArgs;
+  await ensureApiKey();
 
-  if (!cmd || cmd === "quota") {
-    const data = await (await elFetch("/v1/user/subscription")).json();
-    const used = data.character_count ?? 0;
-    const limit = data.character_limit ?? 0;
-    console.log(JSON.stringify({
-      tier: data.tier,
-      used,
-      limit,
-      remaining: Math.max(0, limit - used),
-      resetsUnix: data.next_character_count_reset_unix,
-    }, null, 2));
+  if (cmd === "quota") {
+    console.log(JSON.stringify(await getQuota(), null, 2));
     return;
   }
 
   if (cmd === "voices") {
     const data = await (await elFetch("/v1/voices")).json();
-    for (const v of (data.voices || []).slice(0, 20)) {
+    for (const v of (data.voices || []).slice(0, 25)) {
       console.log(`${v.voice_id}  ${v.name} (${v.category || "custom"})`);
     }
     return;
   }
 
+  if (cmd === "showcase") {
+    console.log(`Running full audio showcase (keeping ${RESERVE_CREDITS.toLocaleString()} credits reserved for music)...`);
+    await runScripts();
+    await runSfx();
+    await runBriefings();
+    const after = await getQuota();
+    console.log("DONE -> Final Quota:", JSON.stringify(after, null, 2));
+    return;
+  }
+
   if (cmd === "scripts") {
-    if (!fs.existsSync(SCRIPTS_DIR)) throw new Error("scripts/audio-scripts directory not found.");
-    const files = fs.readdirSync(SCRIPTS_DIR).filter((f) => /\.(txt|md)$/i.test(f)).sort();
-    for (const file of files) {
-      const text = fs.readFileSync(path.join(SCRIPTS_DIR, file), "utf8").trim();
-      const base = file.replace(/\.(txt|md)$/i, "");
-      const chunks = chunkText(text);
-      for (let i = 0; i < chunks.length; i++) {
-        const suffix = chunks.length > 1 ? `-part${i + 1}` : "";
-        await synthesizeToFile(chunks[i], path.join(OUT_DIR, "demos", `${base}${suffix}.mp3`));
-      }
-    }
+    await runScripts();
     return;
   }
 
   if (cmd === "sfx") {
-    const cues = [
-      ["audit-complete.mp3", "Clean futuristic soft glass chime confirming a completed scan, minimal UI notification sound", 1.2],
-      ["check-verified.mp3", "Subtle crisp bright marimba ping for a passed verification check, modern software UI", 0.8],
-      ["warning-alert.mp3", "Gentle warm low synth double-tap warning notification, calm professional developer UI", 1.0],
-      ["pin-generated.mp3", "Short crisp mechanical vault click followed by a soft digital lock chime", 1.1],
-      ["paperpal-ready.mp3", "Friendly upbeat crisp bell chime with subtle paper rustle for print order ready alert", 1.5],
-      ["vibrawisk-sonar.mp3", "Subtle deep underwater hydrophone sonar pulse echoing gently, biomimetic sensor demo", 2.4],
-    ];
-    for (const [name, prompt, dur] of cues) {
-      await generateSfx(prompt, dur, path.join(SFX_DIR, name));
-    }
+    await runSfx();
+    return;
+  }
+
+  if (cmd === "briefing") {
+    await runBriefings(arg);
     return;
   }
 
   if (cmd === "file") {
     if (!arg || !fs.existsSync(arg)) throw new Error("Provide a valid .txt or .md path.");
-    const raw = fs.readFileSync(arg, "utf8");
-    const stripped = raw
-      .replace(/```[\s\S]*?```/g, " [code snippet omitted] ")
-      .replace(/[#*_>`~]/g, "")
-      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
+    const cleaned = stripMarkdown(fs.readFileSync(arg, "utf8"));
     const base = path.basename(arg, path.extname(arg)).replace(/[^a-z0-9-_]/gi, "-");
-    const chunks = chunkText(stripped);
-    console.log(`Converting ${arg}: ${stripped.length} chars across ${chunks.length} chunk(s).`);
+    const chunks = chunkText(cleaned);
+    console.log(`Converting ${arg}: ${cleaned.length} chars across ${chunks.length} chunk(s).`);
     for (let i = 0; i < chunks.length; i++) {
       const part = String(i + 1).padStart(2, "0");
-      await synthesizeToFile(chunks[i], path.join(OUT_DIR, "audiobooks", `${base}-part${part}.mp3`));
+      if (!(await synthesizeToFile(chunks[i], path.join(OUT_DIR, "audiobooks", `${base}-part${part}.mp3`)))) break;
     }
+    const after = await getQuota();
+    console.log("Remaining:", after.remaining.toLocaleString(), "| Music reserve protected:", RESERVE_CREDITS.toLocaleString());
     return;
   }
 
-  if (cmd === "briefing") {
-    const storePath = path.join(ROOT, "data", "store.json");
-    if (!fs.existsSync(storePath)) throw new Error("data/store.json not found.");
-    const db = JSON.parse(fs.readFileSync(storePath, "utf8"));
-    const sub = arg ? db.submissions.find((s) => s.id === arg) : db.submissions[0];
-    if (!sub) throw new Error(`Submission "${arg}" not found.`);
-    const script = buildBriefingText(sub);
-    await synthesizeToFile(script, path.join(OUT_DIR, "briefings", `${sub.id}.mp3`));
+  if (cmd === "pack") {
+    if (!arg || !fs.existsSync(arg)) throw new Error("Provide a valid folder containing .txt/.md files.");
+    const files = fs
+      .readdirSync(arg)
+      .filter((f) => /\.(txt|md)$/i.test(f))
+      .sort();
+    for (const file of files) {
+      const full = path.join(arg, file);
+      const cleaned = stripMarkdown(fs.readFileSync(full, "utf8"));
+      if (cleaned.length < 20) continue;
+      const base = path.basename(file, path.extname(file)).replace(/[^a-z0-9-_]/gi, "-");
+      const chunks = chunkText(cleaned);
+      for (let i = 0; i < chunks.length; i++) {
+        const suffix = chunks.length > 1 ? `-part${String(i + 1).padStart(2, "0")}` : "";
+        const ok = await synthesizeToFile(chunks[i], path.join(OUT_DIR, "audiobooks", `${base}${suffix}.mp3`));
+        if (!ok) {
+          console.log("Music reserve reached cleanly.");
+          return;
+        }
+      }
+    }
+    const after = await getQuota();
+    console.log("DONE -> Remaining:", after.remaining.toLocaleString(), "| Music reserve protected:", RESERVE_CREDITS.toLocaleString());
     return;
   }
 
-  throw new Error(`Unknown command: ${cmd}. Use quota | voices | scripts | sfx | file <path> | briefing [id].`);
+  throw new Error(`Unknown command: ${cmd}. Use quota | voices | showcase | scripts | sfx | briefing [id] | file <path> | pack <folder>.`);
 }
 
 main().catch((err) => {
