@@ -1,0 +1,5 @@
+Welcome to Splatfield — a browser-first three-D Gaussian splatting and graphics performance laboratory.
+
+Evaluating real-time rendering quality usually requires heavy native toolchains and inconsistent manual checks. Splatfield runs anisotropic WebGL2 splatting right in the browser. You can import PLY scenes, replay deterministic camera paths, spot visual and frame-time regressions side by side, and enforce reproducible benchmark budgets directly inside continuous integration.
+
+Built for graphics engineers who care about both fidelity and speed, Splatfield brings disciplined performance testing to modern web-based three-D rendering.

@@ -1,0 +1,5 @@
+Meet Prefill Lab — a trace-driven LLM inference systems simulator built in Go.
+
+Serving large language models efficiently means balancing prefill latency, decode throughput, KV-cache pressure, and strict SLO goodput across expensive GPU fleets. Prefill Lab lets systems engineers model prefill and decode disaggregation, bounded backfill scheduling, and realistic workload traces before committing real hardware.
+
+Run reproducible Pareto sweeps, compare scheduling policies quantitatively, and discover the exact capacity tradeoffs powering modern AI serving infrastructure.

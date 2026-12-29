@@ -16,6 +16,7 @@ import {
 } from "@/types";
 import { AUDIT_STATUS_META, fetchJson, formatDateTime, formatRelative, REPRO_META, shortSha, STATUS_META } from "@/lib/format";
 import { AskNemoPanel } from "@/components/AskNemoPanel";
+import { AudioBriefingCard } from "@/components/AudioBriefingCard";
 import {
   Badge,
   Button,
@@ -332,6 +333,7 @@ export default function SubmissionDetailPage({ params }: { params: Promise<{ id:
                 <div className="min-w-0 space-y-4">
                   <RequirementsTable findings={findings} criteria={criteria} onOpen={setOpenFinding} compact />
                   <AiProvenance sub={sub} />
+                  <AudioBriefingCard submissionId={sub.id} submissionName={sub.name} />
                   <AskNemoPanel submissionId={sub.id} />
                 </div>
                 <div className="space-y-4">

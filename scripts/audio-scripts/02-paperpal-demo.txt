@@ -1,0 +1,9 @@
+Meet PaperPal — the smart campus printing operating system built to eliminate the eight-forty-five AM xerox rush.
+
+Every morning on college campuses, hundreds of students crowd tiny print shops just before class, sending PDFs over chat, guessing page counts, and waiting blindly in line. PaperPal replaces that chaos with a seamless digital workflow for both students and print shops.
+
+Students upload their PDF directly from their phone. Before paying, PaperPal checks formatting and calculates transparent pricing — including Print One, Xerox the Rest bulk optimization that cuts printing costs dramatically for multi-copy assignments and lab manuals.
+
+Once an order is confirmed, students track real-time print progress through live Server-Sent Events, get accurate queue ETAs, and receive instant alerts when their stack is ready for zero-wait rack pickup or hostel delivery. Built-in distance calculation helps students pick the nearest available shop, while escrow-style checkout protects both students and shop owners.
+
+PaperPal turns stressful campus print queues into a fast, predictable, mobile-first experience.

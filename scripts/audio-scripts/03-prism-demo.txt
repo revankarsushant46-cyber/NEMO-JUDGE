@@ -1,0 +1,7 @@
+This is Prism — an engineering change-review workbench for printed circuit boards, built directly on Jira and Atlassian Forge.
+
+When hardware teams revise a PCB, comparing bills of materials, component placement updates, power budgets, and thermal estimates across spreadsheets is slow and error-prone. A single missed part substitution can stall manufacturing for weeks.
+
+Prism brings structured hardware review into the workflow engineers already use. Import BOM and placement files for each revision, inspect automated diffs, examine power and thermal estimates, trace every change back to engineering evidence, and route approvals cleanly through Jira with retry-safe task creation so reviews are never duplicated.
+
+Prism helps hardware teams move faster without sacrificing engineering rigor.

@@ -29,4 +29,7 @@ data-dev/
 # Handoff archive
 nemo-judge.zip
 
+# Generated local ElevenLabs MP3 batch output
+audio-output/
+
 tsconfig.tsbuildinfo

@@ -1,0 +1,13 @@
+Welcome to NEMO-JUDGE — an evidence-backed repository auditing and hackathon judging platform.
+
+Hackathon judges often review dozens of submissions in a single weekend, relying on polished READMEs that do not always match the real code. NEMO-JUDGE solves that problem by putting verifiable source evidence first.
+
+Here is how it works. First, participants open the Student Portal, search registered hackathons, link the Gmail or platform account they registered with, and submit their public GitHub repository. Within seconds, NEMO-JUDGE pins the exact commit SHA and runs deterministic checks for repository visibility, open-source licensing, setup documentation, environment templates, tests, CI workflows, and model references.
+
+If an organization enables NVIDIA Nemotron, NEMO-JUDGE adds bounded, schema-validated AI analysis — flagging gaps between README claims and code, citing exact evidence IDs, and generating follow-up questions for judges. Crucially, AI never overrides deterministic results, unknown stays unverified, and every AI finding requires human review.
+
+For organizers, registration generates a reusable Hackathon Code and a private Organizer Master Secret. Judges enter through two-step verification using single-use, expiring Judge PINs stored as SHA-256 hashes and consumed atomically in Neon Postgres.
+
+Inside the judge dashboard, organizers can import participants directly from Excel or CSV sheets, evaluate every repository in one click, ask NEMO-JUDGE follow-up questions grounded in real evidence, score submissions on the Evaluation Workbench, compare top entries on the Leaderboard, and export collective results as Excel-ready CSV, JSON, or Markdown — complete with linked participant emails and automatic late-submission flags.
+
+NEMO-JUDGE is MIT licensed, open source, and live at nemo-judge dot vercel dot app. Inspect the code. Keep the decision human.
